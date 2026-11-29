@@ -1,12 +1,20 @@
 # Novidades do isaCloud Web 💬💜
 
-Versão atual: **v15-46** · atualizada em **27/11/2026**
+Versão atual: **v15-47** · atualizada em **29/11/2026**
 
 O isaCloud Web é o chat da comunidade isaCloud: conversa boa, segurança de
 verdade e um cantinho com a nossa cara. Aqui está tudo o que já chegou em
 <https://chat.isacloud.cc>, release por release.
 
 ## 📅 Todas as releases
+
+### v15-47 — 29/11/2026
+
+- ⏰ **Mensagem agendada:** escreva agora e escolha a hora de enviar — em 5 minutos, 30
+  minutos, 1 hora ou numa data e hora que você escolher (até 72 horas à frente). Uma faixa
+  discreta acima do campo mostra o que está a caminho; tocar nela abre a lista, onde dá para
+  cancelar e recuperar o texto. Funciona nas conversas individuais, com a criptografia
+  ligada.
 
 ### v15-46 — 27/11/2026
 

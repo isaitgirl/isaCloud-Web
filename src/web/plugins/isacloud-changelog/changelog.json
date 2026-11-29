@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "v15-47",
+      "date": "29/11/2026",
+      "items": [
+        {
+          "title": "⏰ Mensagem agendada",
+          "text": "escreva agora e escolha a hora de enviar — em 5 minutos, 30 minutos, 1 hora ou numa data e hora que você escolher (até 72 horas à frente). Uma faixa discreta acima do campo mostra o que está a caminho; tocar nela abre a lista, onde dá para cancelar e recuperar o texto. Funciona nas conversas individuais, com a criptografia ligada."
+        }
+      ]
+    },
+    {
       "version": "v15-46",
       "date": "27/11/2026",
       "items": [

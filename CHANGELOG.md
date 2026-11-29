@@ -7,6 +7,22 @@ A versão segue o formato `v15-<build>`. O build começa em **0** no primeiro
 commit do fork (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação**. A
 release atual fica registrada em [RELEASE-ISACLOUD.md](RELEASE-ISACLOUD.md).
 
+## v15-47 — 2026-11-29 (`b342a6b3b`)
+
+- `feat(isacloud)`: mensagem agendada no Web, pelo protocolo `urn:isacloud:schedule:0` do
+  `mod_isacloud_schedule` (já em produção). Plugin headless novo `converse-isacloud-schedule`:
+  descoberta da feature e do formulário (`max-delay`/`max-pending`), `api.schedule.create/get/
+  cancel` com `api.sendIQ`, texto guardado por conta no IndexedDB e eco tratado no hook
+  `parseMessage` (carbon e MAM, inclusive a cópia OMEMO que o próprio aparelho não decifra).
+  Plugin de UI `converse-isacloud-schedule-views`: relógio ao lado do enviar, menu ancorado
+  (5/30/60 min e data/hora), faixa acima do compositor e lista com cancelar, em pt-BR.
+- `fix(isacloud)`: o envelope do agendamento passa a preservar o que os plugins acrescentam à
+  stanza com `cnode`. O `stx` re-serializava o template da mensagem e descartava o
+  `<encrypted>`/`<store>`/`<encryption>` do OMEMO, então os outros aparelhos recebiam só o
+  `<body>` de fallback; agora o IQ interpola o elemento construído (`Stanza.unsafeXML`).
+- `test`: 18 specs do headless (descoberta, IQs, erros, lista, cancelar, carbon, MAM sem
+  duplicar, eco OMEMO ilegível, outro aparelho e a regressão do `cnode`) e 6 do plugin de UI.
+
 ## v15-46 — 2026-11-27 (`67433d778`)
 
 - `feat(muc)`: menu da lista de participantes unificado ao menu do grupo/canal. “Convidar
