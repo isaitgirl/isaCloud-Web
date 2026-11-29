@@ -52,6 +52,7 @@ export {
     getAncestors,
 } from './plugins/microblog/index.js'; // XEP-0277 Microblogging
 import './plugins/reactions/index.js'; // XEP-0444 Message Reactions
+import './plugins/isacloud-schedule/index.js'; // isaCloud: mensagem agendada
 import './plugins/version/index.js'; // XEP-0092 Software Version
 
 // RFC-6121 Contacts Roster
