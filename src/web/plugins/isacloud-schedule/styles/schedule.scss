@@ -1,0 +1,137 @@
+/**
+ * isaCloud: mensagem agendada — o relógio no compositor, o menu, a faixa acima
+ * do campo e a lista das pendentes.
+ *
+ * Tudo aninhado em `.conversejs`, porque as regras genéricas do Converse para
+ * botões e dropdowns ganham fora dele. As cores vêm das variáveis do tema, para
+ * funcionar no claro, no `isacloud-dark` e nos temas do upstream.
+ */
+.conversejs {
+    // A barra de ferramentas deixa os botões quietos à esquerda e o enviar à
+    // direita. Numa conversa com o relógio, o grupo da esquerda ocupa o espaço
+    // livre e o `margin-left: auto` põe o relógio ao lado do enviar — sem
+    // alargar nada, e o texto do compositor fica na linha de baixo.
+    converse-chat-toolbar .toolbar-buttons:has(converse-isacloud-schedule-menu) {
+        flex: 1 1 auto;
+    }
+
+    converse-isacloud-schedule-menu {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        margin-left: auto;
+
+        // `.btn` traz um `display` próprio, que ganharia do `[hidden]` do
+        // navegador e deixaria o relógio à mostra sem texto para agendar.
+        .isacloud-schedule-button[hidden] {
+            display: none;
+        }
+    }
+
+    .isacloud-schedule-menu {
+        // Anchored on the clock itself: right-aligned with it and opening
+        // upwards, since the composer sits at the bottom of the page.
+        position: absolute;
+        inset: auto 0 calc(100% + 0.25rem) auto;
+        margin: 0 !important;
+
+        // Wide enough for the shortcuts, and never wider than a phone screen.
+        min-width: min(14rem, calc(100vw - 1rem));
+        max-width: calc(100vw - 1rem);
+    }
+
+    converse-isacloud-schedule-banner {
+        display: block;
+    }
+
+    .isacloud-schedule-banner {
+        display: flex;
+        gap: 0.5em;
+        align-items: center;
+        width: 100%;
+        margin: 0;
+        padding: 0.55rem 0.9rem;
+        border: 0;
+        border-top: 1px solid var(--isa-border, var(--subdued-color));
+        background-color: transparent;
+        color: var(--subdued-color);
+        font-size: var(--font-size);
+        line-height: 1.4;
+        text-align: start;
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            background-color: var(--highlight-color-hover);
+            color: var(--foreground-color);
+        }
+
+        &__icon {
+            flex-shrink: 0;
+        }
+
+        // A long list of dates (or a wide font) must not push the composer, so
+        // the line is cut with an ellipsis instead of wrapping.
+        &__text {
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+    }
+
+    .isacloud-schedule-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .isacloud-schedule-list__item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--isa-border, var(--subdued-color));
+
+        &:last-child {
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
+    }
+
+    .isacloud-schedule-list__body {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+    }
+
+    .isacloud-schedule-list__footer {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--subdued-color);
+        font-size: var(--font-size-small);
+    }
+
+    .isacloud-schedule-list__cancel {
+        padding: 0;
+        font-size: inherit;
+        line-height: inherit;
+    }
+
+    // On a phone the composer is a floating card inset from the edges, so the
+    // banner becomes a card of the same shape instead of a rule across the
+    // screen. The `--isa-*` variables only exist in the isaCloud themes; the
+    // fallbacks keep the other themes' plain bar.
+    @media screen and (max-width: 767.98px) {
+        .isacloud-schedule-banner {
+            margin: 0 var(--isa-gap, 0.5rem) 4px;
+            border: 1px solid var(--isa-border, var(--subdued-color));
+            border-radius: 12px;
+            background-color: var(--isa-inset-bg, transparent);
+        }
+    }
+}

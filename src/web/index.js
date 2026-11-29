@@ -55,6 +55,7 @@ import './plugins/isacloud-diagnostics/index.js'; // isaCloud: diagnóstico de c
 import './plugins/isacloud-muc-service/index.js'; // isaCloud: grupo/canal no serviço do domínio da conta
 import './plugins/isacloud-polls/index.js'; // isaCloud: enquetes compatíveis com o Fluux
 import './plugins/isacloud-replies/index.js'; // isaCloud: respostas (XEP-0461)
+import './plugins/isacloud-schedule/index.js'; // isaCloud: mensagem agendada
 import './plugins/isacloud-session/index.js'; // isaCloud: login por sessão do navegador
 import './plugins/isacloud-stickers/index.js'; // isaCloud: figurinhas
 import './plugins/isacloud-update/index.js'; // isaCloud: aviso de nova versão

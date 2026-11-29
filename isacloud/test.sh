@@ -43,6 +43,7 @@ MAIN_SPECS=(
     src/web/plugins/isacloud-muc-service/tests/ # isaCloud: grupo/canal no serviço do domínio da conta
     src/web/plugins/isacloud-polls/tests/ # isaCloud: enquetes (Fluux)
     src/web/plugins/isacloud-replies/tests/ # isaCloud: respostas (XEP-0461)
+    src/web/plugins/isacloud-schedule/tests/ # isaCloud: mensagem agendada
     src/web/plugins/isacloud-update/tests/ # isaCloud: aviso de nova versão
     src/web/plugins/chatview/tests/replies.js # isaCloud: núcleo das respostas
     src/web/plugins/muc-views/tests/replies.js # isaCloud: respostas em grupo
