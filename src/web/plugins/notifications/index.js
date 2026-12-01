@@ -5,6 +5,7 @@
  */
 import { _converse, api, constants, converse } from '@converse/headless';
 import {
+    captureBaseTitle,
     clearFavicon,
     handleChatStateNotification,
     handleContactRequestNotification,
@@ -12,7 +13,9 @@ import {
     handleMessageNotification,
     handleMicroblogNotification,
     requestPermission,
+    resetTitle,
     updateUnreadFavicon,
+    updateUnreadTitle,
 } from './utils.js';
 import notifications_api from './api.js';
 
@@ -20,6 +23,9 @@ converse.plugins.add('converse-notification', {
     dependencies: ['converse-chatboxes'],
 
     initialize() {
+        // Capture the deployment's page title before the unread count is prefixed to it.
+        captureBaseTitle();
+
         api.settings.extend({
             // ^ a list of JIDs to ignore concerning chat state notifications
             chatstate_notification_blacklist: [],
@@ -39,13 +45,21 @@ converse.plugins.add('converse-notification', {
         /************************ Event Handlers ************************/
         api.listen.on('clearSession', (/** @type {import('@converse/headless').ClearSessionReason} */ reason) => {
             // The rooms kept through an anonymous reconnection keep their unread counts.
-            if (reason !== constants.ANONYMOUS_RESET) clearFavicon(); // Needed for tests
+            if (reason !== constants.ANONYMOUS_RESET) {
+                clearFavicon(); // Needed for tests
+                resetTitle();
+            }
         });
 
         api.waitUntil('chatBoxesInitialized').then(() => {
             const { chatboxes } = _converse.state;
             chatboxes.on('change:num_unread', updateUnreadFavicon);
         });
+
+        // The counts restored from storage don't emit `change:num_unread`,
+        // so refresh the title once the cached chat boxes have been rehydrated.
+        // The favicon keeps its lazy update on `change:num_unread`.
+        api.listen.on('chatBoxesFetched', updateUnreadTitle);
 
         api.listen.on('pluginsInitialized', function () {
             // We only register event handlers after all plugins are

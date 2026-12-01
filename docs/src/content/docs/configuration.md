@@ -1842,7 +1842,8 @@ Adds a button to the chat which can be clicked or tapped in order to send the me
 
 - Default: `true`
 
-Determines whether an unread messages counter is shown in the tab.
+Determines whether an unread messages counter is shown in the tab, both as a
+badge on the favicon and as a prefix of the page title (e.g. `(3) isaCloud`).
 
 ### singleton
 
