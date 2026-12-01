@@ -1,5 +1,6 @@
 import mock from '../../../shared/tests/mock.js';
 import converse from '../../../../dist/converse.js';
+import { getTitleWithUnreadCount } from '../title.js';
 
 const { Strophe, stx } = converse.env;
 const u = converse.env.utils;
@@ -548,6 +549,81 @@ describe('Notifications', function () {
                 expect(favico.badge.calls.mostRecent().args.pop()).toBe(1);
             }),
         );
+    });
+
+    describe('An Unread Counter In The Page Title', function () {
+        it(
+            'is prefixed to the page title when a message is received in a hidden chat',
+            mock.initConverse(converse, [], {}, async function (_converse) {
+                await mock.waitForRoster(_converse, 'current');
+                await mock.openControlBox(_converse);
+                vi.spyOn(converse.env, 'Favico').mockImplementation(function () {
+                    this.badge = vi.fn();
+                });
+
+                // The base title is captured from the page at initialization time.
+                expect(document.title).toBe('Converse Tests');
+
+                const sender_jid = mock.cur_names[0].replace(/ /g, '.').toLowerCase() + '@montague.lit';
+                const view = await mock.openChatBoxFor(_converse, sender_jid);
+                vi.spyOn(view.model, 'isHidden').mockReturnValue(true);
+
+                const msg = stx`
+                    <message from="${sender_jid}"
+                             to="${_converse.api.connection.get().jid}"
+                             type="chat"
+                             id="${u.getUniqueId()}"
+                             xmlns="jabber:client">
+                        <body>This message will be counted in the page title</body>
+                        <active xmlns="${Strophe.NS.CHATSTATES}"/>
+                    </message>`;
+
+                await _converse.handleMessageStanza(msg);
+                await u.waitUntil(() => document.title === '(1) Converse Tests');
+            }),
+        );
+
+        it(
+            'restores the base title when the unread messages have been read',
+            mock.initConverse(converse, [], {}, async function (_converse) {
+                await mock.waitForRoster(_converse, 'current');
+                await mock.openControlBox(_converse);
+                vi.spyOn(converse.env, 'Favico').mockImplementation(function () {
+                    this.badge = vi.fn();
+                });
+
+                const sender_jid = mock.cur_names[0].replace(/ /g, '.').toLowerCase() + '@montague.lit';
+                const view = await mock.openChatBoxFor(_converse, sender_jid);
+                const is_hidden = vi.spyOn(view.model, 'isHidden').mockReturnValue(true);
+
+                const msg = stx`
+                    <message from="${sender_jid}"
+                             to="${_converse.api.connection.get().jid}"
+                             type="chat"
+                             id="${u.getUniqueId()}"
+                             xmlns="jabber:client">
+                        <body>This message will be counted in the page title</body>
+                        <active xmlns="${Strophe.NS.CHATSTATES}"/>
+                    </message>`;
+
+                await _converse.handleMessageStanza(msg);
+                await u.waitUntil(() => document.title === '(1) Converse Tests');
+
+                // Come back to the chat, which clears the unread count.
+                is_hidden.mockReturnValue(false);
+                document.dispatchEvent(new Event('visibilitychange'));
+
+                await u.waitUntil(() => view.model.get('num_unread') === 0);
+                await u.waitUntil(() => document.title === 'Converse Tests');
+            }),
+        );
+
+        it('formats any base title, and never shows a zero count', function () {
+            expect(getTitleWithUnreadCount('Meu Chat', 3)).toBe('(3) Meu Chat');
+            expect(getTitleWithUnreadCount('Meu Chat', 1)).toBe('(1) Meu Chat');
+            expect(getTitleWithUnreadCount('Meu Chat', 0)).toBe('Meu Chat');
+            expect(getTitleWithUnreadCount('Converse Tests', 0)).toBe('Converse Tests');
+        });
     });
 
     describe('For activity on one of your posts', function () {

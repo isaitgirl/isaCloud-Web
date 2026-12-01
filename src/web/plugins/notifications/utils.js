@@ -8,6 +8,7 @@
 import Favico from 'favico.js-slevomat';
 import { __, i18n } from 'i18n';
 import { _converse, api, converse, log } from '@converse/headless';
+import { getTitleWithUnreadCount } from './title.js';
 
 const { Strophe, u } = converse.env;
 const { isEmptyMessage, isTestEnv } = u;
@@ -17,6 +18,13 @@ converse.env.Favico = Favico;
 
 /** @type {Favico} */
 let favicon;
+
+/**
+ * The page title as set by the deployment, before we ever prefix it
+ * with the unread count. Captured by {@link captureBaseTitle}.
+ * @type {string}
+ */
+let base_title = '';
 
 /**
  * @param {import('@converse/headless').ChatBoxBase} [chatbox] - The chat the message was received in
@@ -47,12 +55,35 @@ export function clearFavicon() {
         .catch((e) => log.error('Could not clear unread count in app badge ' + e));
 }
 
+/**
+ * Capture the deployment's page title, before the unread count is added to it.
+ * Called from the plugin's `initialize`, which runs again on every `initConverse`.
+ */
+export function captureBaseTitle() {
+    base_title = document.title;
+}
+
+/**
+ * Restore the deployment's page title, without any unread count in front of it.
+ */
+export function resetTitle() {
+    document.title = base_title;
+}
+
+/**
+ * @param {number} num_unread
+ */
+function updateTitle(num_unread) {
+    document.title = getTitleWithUnreadCount(base_title, num_unread);
+}
+
 export function updateUnreadFavicon() {
     if (api.settings.get('show_tab_notifications')) {
         favicon = favicon ?? new converse.env.Favico({ type: 'circle', animation: 'pop' });
         const chats = _converse.state.chatboxes.models;
         const num_unread = chats.reduce((/** @type {number} */ acc, chat) => acc + (chat.get('num_unread') || 0), 0);
         favicon.badge(num_unread);
+        updateTitle(num_unread);
         /** @type navigator */ (navigator)
             .setAppBadge?.(num_unread)
             .catch((e) => log.error('Could set unread count in app badge - ' + e));
