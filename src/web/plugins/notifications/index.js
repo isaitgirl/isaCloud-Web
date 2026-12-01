@@ -15,6 +15,7 @@ import {
     requestPermission,
     resetTitle,
     updateUnreadFavicon,
+    updateUnreadTitle,
 } from './utils.js';
 import notifications_api from './api.js';
 
@@ -54,6 +55,11 @@ converse.plugins.add('converse-notification', {
             const { chatboxes } = _converse.state;
             chatboxes.on('change:num_unread', updateUnreadFavicon);
         });
+
+        // The counts restored from storage don't emit `change:num_unread`,
+        // so refresh the title once the cached chat boxes have been rehydrated.
+        // The favicon keeps its lazy update on `change:num_unread`.
+        api.listen.on('chatBoxesFetched', updateUnreadTitle);
 
         api.listen.on('pluginsInitialized', function () {
             // We only register event handlers after all plugins are

@@ -77,11 +77,31 @@ function updateTitle(num_unread) {
     document.title = getTitleWithUnreadCount(base_title, num_unread);
 }
 
+/**
+ * The total number of unread messages, over all chat boxes.
+ * @returns {number}
+ */
+function getTotalUnreadCount() {
+    const chats = _converse.state.chatboxes.models;
+    return chats.reduce((/** @type {number} */ acc, chat) => acc + (chat.get('num_unread') || 0), 0);
+}
+
+/**
+ * Update the page title with the unread count, without touching the favicon.
+ * Used when rehydrating the chat boxes at boot: it must not create the Favico
+ * instance eagerly, otherwise the favicon would be drawn before any
+ * `change:num_unread` and before UIs have had a chance to replace it.
+ */
+export function updateUnreadTitle() {
+    if (api.settings.get('show_tab_notifications')) {
+        updateTitle(getTotalUnreadCount());
+    }
+}
+
 export function updateUnreadFavicon() {
     if (api.settings.get('show_tab_notifications')) {
         favicon = favicon ?? new converse.env.Favico({ type: 'circle', animation: 'pop' });
-        const chats = _converse.state.chatboxes.models;
-        const num_unread = chats.reduce((/** @type {number} */ acc, chat) => acc + (chat.get('num_unread') || 0), 0);
+        const num_unread = getTotalUnreadCount();
         favicon.badge(num_unread);
         updateTitle(num_unread);
         /** @type navigator */ (navigator)

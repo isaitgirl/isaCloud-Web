@@ -624,6 +624,25 @@ describe('Notifications', function () {
             expect(getTitleWithUnreadCount('Meu Chat', 0)).toBe('Meu Chat');
             expect(getTitleWithUnreadCount('Converse Tests', 0)).toBe('Converse Tests');
         });
+
+        it(
+            'shows the counts restored from storage once the chat boxes are fetched',
+            mock.initConverse(converse, [], {}, async function (_converse) {
+                await mock.waitForRoster(_converse, 'current');
+                await mock.openControlBox(_converse);
+
+                const sender_jid = mock.cur_names[0].replace(/ /g, '.').toLowerCase() + '@montague.lit';
+                const view = await mock.openChatBoxFor(_converse, sender_jid);
+
+                // Counts rehydrated from storage don't emit `change:num_unread`.
+                view.model.set('num_unread', 2);
+                document.title = 'Converse Tests';
+
+                await _converse.api.trigger('chatBoxesFetched');
+
+                await u.waitUntil(() => document.title === '(2) Converse Tests');
+            }),
+        );
     });
 
     describe('For activity on one of your posts', function () {
