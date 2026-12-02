@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "v15-48",
+      "date": "02/12/2026",
+      "items": [
+        {
+          "title": "🔔 Contador na aba",
+          "text": "o número de mensagens não lidas aparece antes do nome do chat na aba do navegador, somando todas as conversas, e some quando você lê."
+        },
+        {
+          "title": "🌐 Contas de outros servidores também entram",
+          "text": "quem usa um endereço de outro servidor XMPP agora consegue entrar no chat; ele procura sozinho o endereço de conexão do servidor da conta."
+        }
+      ]
+    },
+    {
       "version": "v15-47",
       "date": "29/11/2026",
       "items": [

@@ -7,6 +7,19 @@ A versão segue o formato `v15-<build>`. O build começa em **0** no primeiro
 commit do fork (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação**. A
 release atual fica registrada em [RELEASE-ISACLOUD.md](RELEASE-ISACLOUD.md).
 
+## v15-48 — 2026-12-02 (`a9907ca4c`)
+
+- `feat(notifications)`: contador de mensagens não lidas no título da aba, como `(3) isaCloud`.
+  O total é somado entre as conversas com `num_unread`, restaurado quando as conversas vêm do
+  cache e zerado ao ler ou ao sair; `show_tab_notifications` desliga o recurso junto com o
+  favicon e o badge do app.
+- `fix(isacloud)`: a página do isaCloud voltou a usar a descoberta de métodos de conexão
+  (XEP-0156). Contas de outros domínios conectam pelo servidor da própria conta, em vez de
+  mandar as credenciais para o `isacloud.im` e receber `no-auth-mech`; os endpoints fixos do
+  `isacloud.im` continuam como fallback quando o domínio não anuncia métodos.
+- `test`: 4 specs do título da aba (mensagem em conversa escondida, leitura, formatação e
+  contagem restaurada do cache) na suíte reduzida.
+
 ## v15-47 — 2026-11-29 (`b342a6b3b`)
 
 - `feat(isacloud)`: mensagem agendada no Web, pelo protocolo `urn:isacloud:schedule:0` do
