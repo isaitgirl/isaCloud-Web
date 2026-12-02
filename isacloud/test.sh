@@ -35,6 +35,7 @@ MAIN_SPECS=(
     src/web/plugins/muc-views/tests/muc.js
     src/web/plugins/muc-views/tests/muc-list-modal.js
     src/web/plugins/modal/tests/toast-action.js # isaCloud: ação no toast
+    src/web/plugins/notifications/tests/notification.js # isaCloud: contador de não lidas no título
     src/web/plugins/profile/tests/
     src/web/plugins/roomslist/tests/
     src/web/plugins/isacloud-changelog/tests/ # isaCloud: novidades na lista
