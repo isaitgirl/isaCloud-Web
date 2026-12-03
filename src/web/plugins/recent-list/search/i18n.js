@@ -11,7 +11,7 @@ import { __ } from 'i18n';
 /** @type {Record<string, string>} */
 const PT_BR = {
     'Search conversations': 'Buscar nas conversas',
-    'New conversation or search…': 'Nova conversa ou buscar...',
+    'Ctrl/Cmd + K for a new conversation or search': 'Ctrl/Cmd + K para nova conversa ou buscar',
     'Clear search': 'Limpar busca',
     'Search scopes': 'Onde buscar',
     'Contacts': 'Contatos',
@@ -24,6 +24,7 @@ const PT_BR = {
     'Type at least %1$s characters to search messages': 'Digite pelo menos %1$s letras para buscar mensagens',
     'Message unavailable': 'Mensagem indisponível',
     'Could not show this message': 'Não foi possível mostrar esta mensagem',
+    'Focus the conversation search': 'Focar a busca nas conversas',
 };
 
 /**

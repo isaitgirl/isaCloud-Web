@@ -26,7 +26,7 @@ export function tplSearch(el) {
     const active = el.search_active;
     const scope = el.search_scope;
     const query = el.search_query;
-    const placeholder = t('New conversation or search…');
+    const placeholder = t('Ctrl/Cmd + K for a new conversation or search');
     const results_id = scope === 'messages' ? 'recent-search-messages' : 'recent-search-contacts';
     const selected = el.search_selected;
     const scope_results = scope === 'messages' ? el.search_message_results : el.search_contact_results;

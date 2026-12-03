@@ -221,6 +221,17 @@ export class RecentList extends CustomElement {
             .sort(compareItems);
     }
 
+    /** Focuses the search field, bringing the recent view back if needed. */
+    async focusSearch() {
+        if (this.model.get('view') !== 'recent') this.model.save({ view: 'recent' });
+        this.search_active = true;
+        this.search_selected = 0;
+        this.updateSearchResults();
+        this.requestUpdate();
+        await this.updateComplete;
+        /** @type {HTMLInputElement|null} */ (this.querySelector('.recent-search__input'))?.focus();
+    }
+
     /** Turns search mode on when the field gets focus. */
     onSearchFocus() {
         if (this.search_active) return;

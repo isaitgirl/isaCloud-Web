@@ -7,12 +7,15 @@
  * @license Mozilla Public License (MPLv2)
  */
 import { html } from 'lit';
-import { api, constants, converse } from '@converse/headless';
+import { _converse, api, constants, converse } from '@converse/headless';
 import { __ } from 'i18n';
+import { isCtrlOrCmd } from 'plugins/rootview/shortcuts.js';
+import { t } from './search/i18n.js';
 import { canPin, isConversation, isPinned, togglePin } from './utils.js';
 import './view.js';
 
 const { PRIVATE_CHAT_TYPE } = constants;
+const IS_MAC = ['Mac', 'iPhone', 'iPad'].some((p) => navigator.platform.startsWith(p));
 
 converse.plugins.add('converse-recent-list', {
     dependencies: [
@@ -36,6 +39,21 @@ converse.plugins.add('converse-recent-list', {
             app.renderControlbox = () =>
                 html`<converse-recent-list .renderContacts=${original}></converse-recent-list>`;
         }
+
+        // The same accelerator as the usual command palettes. The global
+        // handler prevents the browser's own Ctrl/Cmd+K only while the list
+        // (and therefore the search field) exists.
+        api.shortcuts.add({
+            id: 'recent-list-search',
+            group: __('Conversations'),
+            label: IS_MAC ? '⌘+K' : 'Ctrl+K',
+            description: t('Focus the conversation search'),
+            matches: (ev) => isCtrlOrCmd(ev) && ev.key.toLowerCase() === 'k',
+            handler: () => {
+                const controlbox = _converse.state.chatboxviews?.get('controlbox');
+                /** @type {any} */ (controlbox?.querySelector('converse-recent-list'))?.focusSearch();
+            },
+        });
 
         // The conversation's own header menu exposes the same pin, so the
         // user can pin it without going back to the list.

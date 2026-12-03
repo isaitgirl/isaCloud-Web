@@ -116,7 +116,7 @@ describe('Search in the conversation list', function () {
             expect(header.nextElementSibling).toBe(search);
             expect(search.nextElementSibling).toBe(filters);
             expect(searchInput(list).value).toBe('');
-            expect(searchInput(list).getAttribute('placeholder')).toBe('New conversation or search…');
+            expect(searchInput(list).getAttribute('placeholder')).toBe('Ctrl/Cmd + K for a new conversation or search');
             expect(scopeChips(list)).toHaveLength(0);
             expect(filters).not.toBeNull();
 
@@ -140,6 +140,38 @@ describe('Search in the conversation list', function () {
             list.querySelector('.recent-list__contacts-btn').focus();
             await u.waitUntil(() => list.querySelector('.recent-list__filters'));
             expect(scopeChips(list)).toHaveLength(0);
+        }),
+    );
+
+    it(
+        'focuses the search with Ctrl/Cmd+K, from the list or the contacts view',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 1);
+            const list = await getRecentList(_converse);
+            const is_mac = navigator.platform.startsWith('Mac');
+            const press = () => {
+                const ev = new KeyboardEvent('keydown', {
+                    key: 'k',
+                    ctrlKey: !is_mac,
+                    metaKey: is_mac,
+                    bubbles: true,
+                    cancelable: true,
+                });
+                document.dispatchEvent(ev);
+                return ev;
+            };
+
+            const ev = press();
+            await u.waitUntil(() => document.activeElement === searchInput(list));
+            expect(ev.defaultPrevented).toBe(true);
+            expect(scopeChips(list)).toHaveLength(2);
+
+            list.querySelector('.recent-list__contacts-btn').click();
+            await u.waitUntil(() => list.querySelector('converse-roster'));
+            press();
+            await u.waitUntil(() => document.activeElement === searchInput(list));
+            expect(list.model.get('view')).toBe('recent');
+            expect(scopeChips(list)).toHaveLength(2);
         }),
     );
 
