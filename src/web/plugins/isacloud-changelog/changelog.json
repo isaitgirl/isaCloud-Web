@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "v15-51",
+      "date": "03/12/2026",
+      "items": [
+        {
+          "title": "🔎 Grupos e canais na busca por nome",
+          "text": "a busca agora encontra também os grupos e canais salvos nos favoritos, mesmo os que não estão na lista de conversas. O chip “Contatos” virou “Conversas”, e o clique já abre a sala."
+        },
+        {
+          "title": "⌨️ Tab sem susto na busca",
+          "text": "o Tab percorre os chips e os resultados e volta para o campo, sem pular para a barra do navegador. **Shift+Tab** faz o caminho inverso, e ↑/↓ + Enter continuam abrindo os resultados."
+        }
+      ]
+    },
+    {
       "version": "v15-50",
       "date": "03/12/2026",
       "items": [

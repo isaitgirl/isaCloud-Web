@@ -7,6 +7,21 @@ A versão segue o formato `v15-<build>`. O build começa em **0** no primeiro
 commit do fork (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação**. A
 release atual fica registrada em [RELEASE-ISACLOUD.md](RELEASE-ISACLOUD.md).
 
+## v15-51 — 2026-12-03 (`033455e45`)
+
+- `feat(search)`: a busca por nome passa a incluir **grupos e canais dos bookmarks**, mesmo
+  quando eles não estão na lista de recentes. A deduplicação é por JID e uma sala já aberta
+  mantém o avatar do MUC; uma sala que só existe como bookmark usa iniciais. O clique abre
+  `view: 'room'` com o nome, entra na sala e a traz para recentes. O chip **Contatos** virou
+  **Conversas**, porque agora cobre pessoas e salas; a busca vazia também lista os bookmarks.
+- `fix(search)`: o teclado não sai mais da busca pelos chips. Os dois chips são tab stops
+  normais; **Tab** percorre campo → Conversas → Mensagens → resultados → campo e **Shift+Tab**
+  faz o inverso. A lista de resultados virou um tab stop único, com ↑/↓ e Enter, e o chip/lista
+  focados têm anel visível.
+- `test`: 748 testes na suíte reduzida do main e 96 no headless, com casos de bookmarks
+  (`Café dos Atores`), dedupe com sala recente, fallback de iniciais, abertura como sala,
+  query vazia e o ciclo completo de Tab/Shift+Tab.
+
 ## v15-50 — 2026-12-03 (`6c6629230`)
 
 - `feat(chat)`: o compositor recebe o foco quando a conversa é aberta por ação da pessoa,
