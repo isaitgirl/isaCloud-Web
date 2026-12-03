@@ -166,6 +166,21 @@ describe('Chatboxes', function () {
         );
 
         it(
+            'does not focus the composer when auto_focus is false',
+            mock.initConverse(converse, ['chatBoxesFetched'], { 'auto_focus': false }, async function (_converse) {
+                await mock.waitForRoster(_converse, 'current', 1);
+                const contact_jid = mock.cur_names[0].replace(/ /g, '.').toLowerCase() + '@montague.lit';
+                const view = await mock.openChatBoxFor(_converse, contact_jid);
+                const composer = await u.waitUntil(() => view.querySelector('.chat-textarea'));
+                composer.blur();
+
+                _converse.api.trigger('openConversation', { view: 'chat', jid: contact_jid });
+                await new Promise((resolve) => setTimeout(resolve, 300));
+                expect(document.activeElement).not.toBe(composer);
+            }),
+        );
+
+        it(
             'can be saved to, and retrieved from, browserStorage',
             mock.initConverse(converse, [], {}, async function (_converse) {
                 await mock.waitForRoster(_converse, 'current');

@@ -261,18 +261,57 @@ export class RecentList extends CustomElement {
         }
     }
 
-    /** @param {string} scope */
-    setSearchScope(scope) {
-        if (scope === this.search_scope) return;
+    /**
+     * Switches the search scope. Clicking a chip (or another programmatic
+     * selection) puts focus back in the field so the user can keep typing,
+     * while the arrow keys pass `focus: 'chip'` to stay on the chip.
+     * @param {string} scope
+     * @param {{ focus?: 'input'|'chip' }} [options]
+     */
+    setSearchScope(scope, options = {}) {
+        if (scope === this.search_scope) {
+            // Enter/Space on the already active chip should still return the
+            // user to the field, as a click does.
+            if (options.focus !== 'chip') this.focusSearchControl('input');
+            return;
+        }
         this.search_scope = scope;
         this.search_selected = 0;
         this.search_message_results = [];
         this.search_loading = false;
         this.search_run_id += 1;
         this.updateSearchResults();
-        // Clicking a chip moves focus to it; put it back in the field so the
-        // user can keep typing without clicking the field again.
-        /** @type {HTMLInputElement|null} */ (this.querySelector('.recent-search__input'))?.focus();
+        this.focusSearchControl(options.focus === 'chip' ? 'chip' : 'input');
+    }
+
+    /**
+     * Focuses the search field or the active scope chip once the re-render
+     * caused by a scope change has landed.
+     * @param {'input'|'chip'} target
+     */
+    async focusSearchControl(target) {
+        await this.updateComplete;
+        const selector =
+            target === 'chip' ? `.recent-search__scope[data-scope="${this.search_scope}"]` : '.recent-search__input';
+        /** @type {HTMLElement|null} */ (this.querySelector(selector))?.focus();
+    }
+
+    /**
+     * ArrowLeft/ArrowRight switch between the scope chips, wrapping around,
+     * and keep focus on the newly active chip. The caret in the field is not
+     * involved because the event happens on the chip.
+     * @param {KeyboardEvent} ev
+     */
+    onSearchScopeKeyDown(ev) {
+        if (isComposing(ev)) return;
+        if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        const scopes = ['contacts', 'messages'];
+        const step = ev.key === 'ArrowRight' ? 1 : -1;
+        const index = scopes.indexOf(this.search_scope);
+        const next = scopes[(index + step + scopes.length) % scopes.length];
+        this.setSearchScope(next, { focus: 'chip' });
     }
 
     /** Debounces the message search, and clears it below the minimum length. */
@@ -473,7 +512,9 @@ export class RecentList extends CustomElement {
         const { conversation, message } = result;
         this.closeSearch();
         const view = getConversationKind(conversation) === 'chat' ? 'chat' : 'room';
-        api.trigger('openConversation', { view, jid: conversation.get('jid') });
+        // The message search is a navigation to a place in the history, not to
+        // the composer. Keep the focus out of it so the jump is what shows.
+        api.trigger('openConversation', { view, jid: conversation.get('jid'), focus_composer: false });
         jumpToMessage(conversation, message);
     }
 

@@ -283,8 +283,9 @@ export default class SocialProfile extends WindowedListElement {
      */
     async onMessage(ev) {
         ev?.preventDefault?.();
-        await api.chats.open(this.jid, {}, true);
-        api.apps.switch('chat');
+        // Announce the intent so the Chat app owns the open and the composer
+        // focus, instead of bypassing its navigation event.
+        api.trigger('openConversation', { view: 'chat', jid: this.jid });
     }
 
     /**

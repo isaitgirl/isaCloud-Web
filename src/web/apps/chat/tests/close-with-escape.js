@@ -75,6 +75,45 @@ describe('Closing a conversation with Escape', function () {
     );
 
     it(
+        'returns to recent conversations from the empty screen when contacts is open',
+        mock.initConverse(
+            converse,
+            ['chatBoxesFetched'],
+            { view_mode: 'fullscreen', show_recent_list: true },
+            async function (_converse) {
+                await mock.waitForRoster(_converse, 'current', 1);
+                await mock.openControlBox(_converse);
+                await mock.openChatBoxFor(_converse, contact_jid);
+                const app = await getChatApp();
+                const controlbox = await u.waitUntil(() => _converse.chatboxviews.get('controlbox'));
+                const list = await u.waitUntil(() => controlbox.querySelector('converse-recent-list'));
+
+                list.querySelector('.recent-list__contacts-btn').click();
+                await u.waitUntil(() => list.querySelector('converse-roster'));
+                expect(list.model.get('view')).toBe('contacts');
+
+                const view = _converse.chatboxviews.get(contact_jid);
+                await mock.pressComposerKey(view, 'Escape');
+                await u.waitUntil(() => app.querySelector('.chat-placeholder'));
+                // The first Escape only hid the conversation.
+                expect(list.model.get('view')).toBe('contacts');
+
+                document.dispatchEvent(
+                    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+                );
+                await u.waitUntil(() => list.model.get('view') === 'recent');
+                await u.waitUntil(() => list.querySelector('.recent-list__filters'));
+
+                // Already on recent: a further Escape leaves it there.
+                document.dispatchEvent(
+                    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+                );
+                expect(list.model.get('view')).toBe('recent');
+            },
+        ),
+    );
+
+    it(
         'leaves the conversation alone when the caret typeahead claims the Escape',
         mock.initConverse(converse, ['chatBoxesFetched'], { view_mode: 'fullscreen' }, async function (_converse) {
             await mock.waitForRoster(_converse, 'current', 1);

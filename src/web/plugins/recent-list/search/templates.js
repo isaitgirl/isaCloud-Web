@@ -68,6 +68,7 @@ export function tplSearch(el) {
                           class="recent-search__clear"
                           title="${t('Clear search')}"
                           aria-label="${t('Clear search')}"
+                          tabindex="-1"
                           @click=${() => el.clearSearch()}
                       >
                           <converse-icon
@@ -91,8 +92,11 @@ export function tplSearch(el) {
                               html`<button
                                   type="button"
                                   class="recent-list__chip recent-search__scope ${scope === id ? 'active' : ''}"
+                                  data-scope="${id}"
+                                  tabindex="${scope === id ? '0' : '-1'}"
                                   aria-pressed="${scope === id ? 'true' : 'false'}"
                                   @click=${() => el.setSearchScope(id)}
+                                  @keydown=${(/** @type {KeyboardEvent} */ ev) => el.onSearchScopeKeyDown(ev)}
                               >
                                   ${label}
                               </button>`,
