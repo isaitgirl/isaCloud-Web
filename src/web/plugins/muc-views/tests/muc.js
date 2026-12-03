@@ -4,6 +4,22 @@ import converse from '../../../../dist/converse.js';
 const { Strophe, sizzle, stx, u } = converse.env;
 
 describe('Groupchats', function () {
+    it(
+        'focuses the room composer when the room is opened by the user',
+        mock.initConverse(converse, ['chatBoxesFetched'], {}, async function (_converse) {
+            const muc_jid = 'lounge@montague.lit';
+            await mock.openAndEnterMUC(_converse, muc_jid, 'romeo');
+            const view = _converse.chatboxviews.get(muc_jid);
+            const composer = await u.waitUntil(() =>
+                view.querySelector('converse-muc-bottom-panel converse-muc-message-form .chat-textarea'),
+            );
+            composer.blur();
+
+            _converse.api.trigger('openConversation', { view: 'room', jid: muc_jid });
+            await u.waitUntil(() => document.activeElement === composer);
+        }),
+    );
+
     describe('An instant groupchat', function () {
         it(
             'will be created when muc_instant_rooms is set to true',

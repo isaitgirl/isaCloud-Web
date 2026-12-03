@@ -473,7 +473,9 @@ export class RecentList extends CustomElement {
         const { conversation, message } = result;
         this.closeSearch();
         const view = getConversationKind(conversation) === 'chat' ? 'chat' : 'room';
-        api.trigger('openConversation', { view, jid: conversation.get('jid') });
+        // The message search is a navigation to a place in the history, not to
+        // the composer. Keep the focus out of it so the jump is what shows.
+        api.trigger('openConversation', { view, jid: conversation.get('jid'), focus_composer: false });
         jumpToMessage(conversation, message);
     }
 

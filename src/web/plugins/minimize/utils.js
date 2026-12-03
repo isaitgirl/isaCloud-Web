@@ -158,6 +158,9 @@ export function maximize(ev, chatbox) {
         'hidden': false,
         'time_opened': new Date().getTime(),
     });
+    // Restoring a minimized window is a user action; put the caret back in the
+    // composer for it.
+    _converse.state.chatboxviews?.get(chatbox.get('jid'))?.maybeFocus();
 }
 
 export function minimize(ev, model) {

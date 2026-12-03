@@ -228,6 +228,9 @@ describe('Search in the conversation list', function () {
 
             expect(trigger).toHaveBeenCalledWith('openConversation', { view: 'chat', jid: juliet });
             await u.waitUntil(() => _converse.state.chatboxes.get(juliet));
+            const view = await u.waitUntil(() => _converse.chatboxviews.get(juliet));
+            const composer = await u.waitUntil(() => view.querySelector('.chat-textarea'));
+            await u.waitUntil(() => document.activeElement === composer);
             await u.waitUntil(() => currentList(_converse).querySelector(`.recent-item[data-jid="${juliet}"]`));
             expect(searchInput(currentList(_converse)).value).toBe('');
             expect(currentList(_converse).querySelector('.recent-list__body--search')).toBeNull();
@@ -478,6 +481,7 @@ describe('Search in the conversation list', function () {
             await sleep(20);
 
             const list = await getRecentList(_converse);
+            const focus = vi.spyOn(_converse.ChatBoxView.prototype, 'focus');
             await searchMessages(list, 'pular');
             await u.waitUntil(() => messageRows(list).length === 1);
             messageRows(list)[0].querySelector('a').click();
@@ -491,6 +495,11 @@ describe('Search in the conversation list', function () {
                 3000,
             );
             expect(highlighted).toBe(true);
+            // A message search result lands on the history, not in the composer;
+            // allow pending focus helpers time to (not) fire.
+            await sleep(250);
+            expect(document.activeElement).not.toBe(reopened.querySelector('.chat-textarea'));
+            expect(focus).not.toHaveBeenCalled();
             expect(currentList(_converse).querySelector('.recent-list__body--search')).toBeNull();
             expect(searchInput(currentList(_converse)).value).toBe('');
         }),

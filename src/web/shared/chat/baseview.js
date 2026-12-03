@@ -62,6 +62,14 @@ export default class BaseChatView extends CustomElement {
     }
 
     focus() {
+        const panel = this.getBottomPanel?.();
+        const form = /** @type {any} */ (panel?.querySelector('converse-message-form, converse-muc-message-form'));
+        if (form?.contains(document.activeElement)) return this;
+        if (typeof form?.focusInput === 'function') {
+            form.focusInput();
+            return this;
+        }
+
         const textarea_el = this.getElementsByClassName('chat-textarea')[0];
         if (textarea_el && document.activeElement !== textarea_el) {
             /** @type {HTMLTextAreaElement} */ (textarea_el).focus();

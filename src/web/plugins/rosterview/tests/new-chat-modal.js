@@ -27,6 +27,12 @@ describe('New Chat Modal', function () {
 
             await u.waitUntil(() => api.chats.get(jid));
             expect(modal.model.get('error')).toBe(null);
+
+            // The modal closes after triggering the open, but the chat still
+            // receives the focus once its composer is ready.
+            const view = await u.waitUntil(() => _converse.chatboxviews.get(jid));
+            const composer = await u.waitUntil(() => view.querySelector('.chat-textarea'));
+            await u.waitUntil(() => document.activeElement === composer);
         }),
     );
 

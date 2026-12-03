@@ -52,7 +52,6 @@ export default class ChatView extends DragResizable(BaseChatView) {
     afterShown() {
         this.model.setChatState(ACTIVE);
         this.model.clearUnreadMsgCounter();
-        this.maybeFocus();
     }
 }
 
