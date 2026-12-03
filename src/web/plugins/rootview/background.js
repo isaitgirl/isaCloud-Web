@@ -1,4 +1,4 @@
-import { api } from '@converse/headless';
+import { _converse, api } from '@converse/headless';
 import { CustomElement } from 'shared/components/element.js';
 import tplBackground from './templates/background_logo.js';
 import { getTheme } from './utils.js';
@@ -18,6 +18,7 @@ class ConverseBackground extends CustomElement {
         const settings = api.settings.get();
         this.listenTo(settings, 'change:view_mode', () => this.setThemeAttributes());
         this.listenTo(settings, 'change:singleton', () => this.setThemeAttributes());
+        this.listenTo(_converse, 'themeModeChanged', () => this.setThemeAttributes());
         window.matchMedia('(prefers-color-scheme: dark)').addListener(() => this.setThemeAttributes());
         window.matchMedia('(prefers-color-scheme: light)').addListener(() => this.setThemeAttributes());
     }

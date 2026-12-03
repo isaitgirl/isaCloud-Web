@@ -1,6 +1,15 @@
 import { api } from '@converse/headless';
+import { getThemeMode } from './theme-mode.js';
 
+/**
+ * The theme in force, honouring the user's light/dark choice when there is one.
+ * `auto` keeps following the system's colour scheme.
+ * @returns {string}
+ */
 export function getTheme() {
+    const mode = getThemeMode();
+    if (mode === 'dark') return api.settings.get('dark_theme');
+    if (mode === 'light') return api.settings.get('theme');
     if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
         return api.settings.get('dark_theme');
     } else {

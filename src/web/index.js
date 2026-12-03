@@ -48,6 +48,7 @@ import './plugins/roomslist/index.js'; // Show currently open chat rooms
 import './plugins/rootview/index.js';
 import './plugins/rosterview/index.js';
 import './plugins/recent-list/index.js'; // Conversation list in the Chat app's sidebar
+import './plugins/isacloud-appearance/index.js'; // isaCloud: escolha do tema claro/escuro
 import './plugins/isacloud-brand/index.js'; // isaCloud: marca por domínio
 import './plugins/isacloud-changelog/index.js'; // isaCloud: novidades do isaCloud na lista
 import './plugins/isacloud-conference/index.js'; // isaCloud: vídeo conferência
