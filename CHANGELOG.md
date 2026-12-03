@@ -7,6 +7,30 @@ A versão segue o formato `v15-<build>`. O build começa em **0** no primeiro
 commit do fork (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação**. A
 release atual fica registrada em [RELEASE-ISACLOUD.md](RELEASE-ISACLOUD.md).
 
+## v15-49 — 2026-12-03 (`ad0407b1a`)
+
+- `feat(chat)`: mensagens em balões, como nos apps mobile, nos temas isaCloud. O balão cobre
+  só o texto (o avatar fica fora), enviadas usam rosa claro e recebidas cinza claro, com
+  variantes no tema escuro; horário `HH:MM` dentro do balão, menu na parte superior direita,
+  atalhos de responder/reagir ao lado do balão e alinhamento das enviadas à direita com o
+  avatar próprio. Mensagens da mesma pessoa mantêm 2 px entre si e trocam de remetente com
+  mais espaço; o hover azul da linha saiu.
+- `feat(settings)`: escolha entre tema **Automático**, **Claro** e **Escuro** em
+  Configurações → Sobre. `api.theme.mode` guarda a preferência no `localStorage`, e o root e o
+  fundo reagem a `themeModeChanged` sem recarregar. `converse-isacloud-appearance` novo.
+- `feat(isacloud)`: busca global em Conversas. **Contatos** (roster + conversas 1:1 recentes)
+  aparecem inline; **Mensagens** pesquisa o histórico local de 1:1, grupos e canais, com
+  todas as palavras, ignorando caixa e acentos, até 30 resultados, preview de duas linhas,
+  termos em negrito e salto para a mensagem. Os resultados de mensagens também são inline,
+  no mesmo corpo rolável dos contatos. `Ctrl/Cmd+K` foca a busca, inclusive a partir de
+  Contatos; setas/Enter/Esc navegam.
+- `fix(messages)`: `stripReplyFallback` ganhou a opção `keep_if_unresolved`. A busca do Web e
+  do daemon descarta a citação mesmo quando a mensagem original não está mais no cache, sem
+  torná-la texto pesquisável.
+- `test`: 740 testes na suíte reduzida do main e 96 no headless, mais 12 da busca do daemon.
+  Cobertura nova para balões, tema, busca de contatos/mensagens, cache local sem MAM,
+  fallback de citação, OMEMO, teclado e salto para a mensagem.
+
 ## v15-48 — 2026-12-02 (`a9907ca4c`)
 
 - `feat(notifications)`: contador de mensagens não lidas no título da aba, como `(3) isaCloud`.

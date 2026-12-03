@@ -1,6 +1,24 @@
 {
   "releases": [
     {
+      "version": "v15-49",
+      "date": "03/12/2026",
+      "items": [
+        {
+          "title": "💬 Conversa com a cara dos apps",
+          "text": "as mensagens agora ficam em balões, com cores diferentes para enviadas e recebidas, horário dentro do balão, menu no canto e atalhos para responder ou reagir. As suas mensagens ficam à direita, com o seu avatar."
+        },
+        {
+          "title": "🎨 Claro ou escuro",
+          "text": "em Configurações → Sobre você escolhe o tema do chat, ou deixa no Automático para seguir o sistema."
+        },
+        {
+          "title": "🔎 Busca em Conversas",
+          "text": "o campo no topo procura pessoas em Contatos e mensagens no histórico local. Em Mensagens, mostra avatar, conversa e o trecho encontrado; clique para abrir a conversa já na mensagem. Ctrl/Cmd+K foca a busca de qualquer lugar do chat."
+        }
+      ]
+    },
+    {
       "version": "v15-48",
       "date": "02/12/2026",
       "items": [
