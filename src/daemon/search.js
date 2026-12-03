@@ -60,7 +60,7 @@ async function searchLocal(text, jid, limit) {
         .flatMap((c) => c.messages.models.filter(isMessage))
         .filter((m) => !m.isRetracted())
         .filter((m) => {
-            const text = fold(m.stripReplyFallback(getText(m)) ?? '');
+            const text = fold(m.stripReplyFallback(getText(m), { keep_if_unresolved: false }) ?? '');
             return words.every((word) => text.includes(word));
         })
         .sort((a, b) => Date.parse(a.get('time')) - Date.parse(b.get('time')))

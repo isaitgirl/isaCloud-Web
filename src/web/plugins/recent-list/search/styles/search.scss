@@ -1,0 +1,205 @@
+// Search in the conversation list: the field and scope chips between the title
+// and the filters, the inline contact results and the floating message panel.
+// Colours come from the theme variables (isaCloud defines --isa-*), with
+// fallbacks for the other themes.
+
+$pink: #ff006f;
+
+.conversejs {
+    .recent-list__search {
+        position: relative;
+        flex: 0 0 auto;
+        padding: 0 10px 8px;
+        z-index: 5;
+    }
+
+    .recent-search__field {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 10px;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        background: var(--isa-inset-bg, rgba(0, 0, 0, 0.06));
+
+        &:focus-within {
+            border-color: $pink;
+            background: var(--isa-card-bg, var(--background-color, #fff));
+        }
+    }
+
+    // On the light theme the sidebar card is white and --isa-inset-bg is too
+    // close to it. Darken the field a little so it reads as an input.
+    &.theme-isacloud .recent-search__field {
+        background: color-mix(in srgb, var(--foreground-color) 9%, var(--isa-card-bg));
+    }
+
+    .recent-search__icon {
+        flex: 0 0 auto;
+        color: var(--subdued-color, #6c757d);
+    }
+
+    .recent-search__input {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: var(--foreground-color);
+        font-size: 14px;
+
+        // The browser's own clear button would sit beside ours.
+        &::-webkit-search-cancel-button,
+        &::-webkit-search-decoration {
+            display: none;
+        }
+    }
+
+    .recent-search__clear {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--subdued-color, #6c757d);
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            color: var(--foreground-color);
+            background: var(--isa-inset-bg, rgba(0, 0, 0, 0.08));
+        }
+    }
+
+    .recent-search__scopes {
+        display: flex;
+        gap: 4px;
+        margin-top: 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+
+    .recent-search__messages {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .recent-search__empty {
+        margin: 0;
+        padding: 16px 12px;
+        color: var(--subdued-color, #6c757d);
+        font-size: 13px;
+        text-align: center;
+    }
+
+    // The sidebar has switched from conversations to search results. Give the
+    // whole results list its own surface so that change is obvious.
+    .recent-list__body--search {
+        margin: 0 6px 12px;
+        padding: 6px;
+        border: 1px solid var(--isa-border, var(--border-color, #ddd));
+        border-radius: 12px;
+        background: color-mix(in srgb, var(--foreground-color) 6%, transparent);
+    }
+
+    .recent-search__contact {
+        &.selected,
+        &:hover,
+        &:focus-within {
+            background: var(--isa-inset-bg, rgba(0, 0, 0, 0.05));
+        }
+    }
+
+    .recent-search__message {
+        border-radius: 10px;
+        cursor: pointer;
+
+        &.selected,
+        &:hover,
+        &:focus-within {
+            background: var(--isa-inset-bg, rgba(0, 0, 0, 0.05));
+        }
+    }
+
+    .recent-search__message-link {
+        display: flex;
+        gap: 10px;
+        padding: 8px;
+        color: inherit;
+        text-decoration: none;
+
+        &:hover {
+            color: inherit;
+            text-decoration: none;
+        }
+    }
+
+    .recent-search__message-avatar {
+        flex: 0 0 36px;
+        width: 36px;
+        height: 36px;
+
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+        }
+    }
+
+    .recent-search__message-body {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .recent-search__name {
+        overflow: hidden;
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .recent-search__preview {
+        display: -webkit-box;
+        overflow: hidden;
+        color: var(--subdued-color, #6c757d);
+        font-size: 13px;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+        white-space: normal;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+    }
+
+    .recent-search__sender {
+        font-weight: 600;
+    }
+
+    .recent-search__match {
+        color: inherit;
+        font-weight: 700;
+    }
+}
+
+// iOS Safari zooms the page when a focused field is smaller than 16px, which
+// would happen exactly when the search opens on a phone.
+@media screen and (max-width: 767.98px) {
+    .conversejs .recent-search__input {
+        font-size: 16px;
+    }
+}
