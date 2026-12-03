@@ -5,6 +5,7 @@ import { html } from 'lit';
 import { __ } from 'i18n';
 import { hasChangelogItem, tplChangelogRow } from 'plugins/isacloud-changelog/row.js';
 import '../styles/recent-list.scss';
+import { tplContactResults, tplMessageResults, tplSearch } from '../search/templates.js';
 import tplRecentRow from './row.js';
 
 /** @param {RecentList} el */
@@ -94,14 +95,20 @@ function tplEmpty(el) {
 function tplRecentBody(el) {
     const items = el.getItems();
     const has_changelog = hasChangelogItem(el);
-    return html`${tplFilters(el)}
-        <div class="recent-list__body">
+    const contacts_scope = el.search_active && el.search_scope === 'contacts';
+    const messages_scope = el.search_active && el.search_scope === 'messages';
+    return html`${tplSearch(el)} ${el.search_active ? '' : tplFilters(el)}
+        <div class="recent-list__body ${el.search_active ? 'recent-list__body--search' : ''}">
             ${
-                items.length || has_changelog
-                    ? html`<ul class="recent-list__items">
-                          ${tplChangelogRow(el)} ${items.map((item) => tplRecentRow(el, item))}
-                      </ul>`
-                    : tplEmpty(el)
+                contacts_scope
+                    ? tplContactResults(el)
+                    : messages_scope
+                      ? tplMessageResults(el)
+                      : items.length || has_changelog
+                        ? html`<ul class="recent-list__items">
+                              ${tplChangelogRow(el)} ${items.map((item) => tplRecentRow(el, item))}
+                          </ul>`
+                        : tplEmpty(el)
             }
         </div>`;
 }
@@ -113,7 +120,13 @@ function tplRecentBody(el) {
  */
 export default (el) => {
     const is_contacts = el.model.get('view') === 'contacts';
-    return html`<div class="recent-list ${is_contacts ? 'recent-list--contacts' : ''}">
+    return html`<div
+        class="recent-list ${is_contacts ? 'recent-list--contacts' : ''}"
+        @focusout=${(/** @type {FocusEvent} */ ev) => el.onSearchFocusOut(ev)}
+        @keydown=${(/** @type {KeyboardEvent} */ ev) => el.onSearchAreaKeyDown(ev)}
+        @pointerdown=${(/** @type {PointerEvent} */ ev) => el.onSearchPointerDown(ev)}
+        @pointerup=${() => el.onSearchPointerUp()}
+    >
         ${tplHeader(el)}
         ${
             is_contacts

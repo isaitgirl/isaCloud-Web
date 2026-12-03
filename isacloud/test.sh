@@ -22,6 +22,7 @@ MAIN_SPECS=(
     src/web/plugins/omemo-views/tests/
     src/web/plugins/reactions-views/tests/
     src/web/plugins/recent-list/tests/recent-list.js
+    src/web/plugins/recent-list/tests/search.js # isaCloud: busca na lista de conversas
     src/web/plugins/rosterview/tests/
     src/web/plugins/chatview/tests/composer-panels.js
     src/web/plugins/chatview/tests/dropdown-position.js # isaCloud: menu da mensagem fora do composer

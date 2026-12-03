@@ -10,6 +10,11 @@ import { __ } from 'i18n';
 import { CHANGELOG_EVENT, changelog_state } from 'plugins/isacloud-changelog/state.js';
 import { CustomElement } from 'shared/components/element.js';
 import tplRecentList from './templates/recent-list.js';
+import { isComposing } from 'utils/keyboard.js';
+import { searchContacts } from './search/contacts.js';
+import { jumpToMessage } from './search/jump.js';
+import { searchMessages } from './search/messages.js';
+import { MIN_MESSAGE_LENGTH } from './search/utils.js';
 import {
     computePreview,
     getConversationKind,
@@ -81,7 +86,29 @@ export class RecentList extends CustomElement {
     static get properties() {
         return {
             renderContacts: { attribute: false },
+            // Search state is transient: it starts empty on every load and is
+            // never saved on the model, unlike the view and the filters.
+            search_active: { type: Boolean, state: true },
+            search_scope: { state: true },
+            search_query: { state: true },
+            search_contact_results: { state: true },
+            search_message_results: { state: true },
+            search_selected: { state: true },
+            search_loading: { state: true },
         };
+    }
+
+    constructor() {
+        super();
+        this.search_active = false;
+        this.search_scope = 'contacts';
+        this.search_query = '';
+        this.search_contact_results = [];
+        this.search_message_results = [];
+        this.search_selected = 0;
+        this.search_loading = false;
+        this.search_run_id = 0;
+        this.search_pointer_down = false;
     }
 
     initialize() {
@@ -93,6 +120,7 @@ export class RecentList extends CustomElement {
 
         this.watched = new WeakSet();
         this.scheduleRefresh = u.debounce(() => this.refresh(), 50);
+        this.debouncedSearchMessages = u.debounce(() => this.runMessageSearch(), 150);
         this.addEventListeners();
 
         // The changelog row lives in this list but its state is kept by the
@@ -104,6 +132,9 @@ export class RecentList extends CustomElement {
     }
 
     disconnectedCallback() {
+        // A pending debounced search must not update a list that is gone.
+        this.search_active = false;
+        this.search_run_id += 1;
         if (this.onChangelogChange) {
             changelog_state.removeEventListener(CHANGELOG_EVENT, this.onChangelogChange);
         }
@@ -111,8 +142,9 @@ export class RecentList extends CustomElement {
     }
 
     addEventListeners() {
-        const { chatboxes } = _converse.state;
+        const { chatboxes, roster } = _converse.state;
         this.listenTo(chatboxes, 'add remove destroy change vcard:add vcard:change', this.scheduleRefresh);
+        if (roster) this.listenTo(roster, 'add remove change', this.scheduleRefresh);
         this.listenTo(this.model, 'change', () => this.requestUpdate());
         chatboxes.forEach((model) => this.watchConversation(model));
         this.listenTo(chatboxes, 'add', (model) => this.watchConversation(model));
@@ -137,6 +169,12 @@ export class RecentList extends CustomElement {
 
     refresh() {
         getConversations().forEach((model) => this.cacheSummary(model));
+        if (this.search_active && this.search_scope === 'contacts') {
+            this.search_contact_results = searchContacts(this.search_query);
+            if (this.search_selected >= this.search_contact_results.length) {
+                this.search_selected = this.search_contact_results.length - 1;
+            }
+        }
         this.requestUpdate();
     }
 
@@ -183,7 +221,253 @@ export class RecentList extends CustomElement {
             .sort(compareItems);
     }
 
+    /** Turns search mode on when the field gets focus. */
+    onSearchFocus() {
+        if (this.search_active) return;
+        this.search_active = true;
+        this.search_selected = 0;
+        this.updateSearchResults();
+    }
+
+    /** @param {Event} ev */
+    onSearchInput(ev) {
+        // The field stays in the DOM when search is closed. A keystroke in it
+        // must not leave text that looks like a search which isn't running.
+        if (!this.search_active) return;
+        this.search_query = /** @type {HTMLInputElement} */ (ev.target).value;
+        this.search_selected = 0;
+        this.updateSearchResults();
+    }
+
+    /** Refreshes whichever scope is active, without changing the typed query. */
+    updateSearchResults() {
+        if (this.search_scope === 'contacts') {
+            this.search_contact_results = searchContacts(this.search_query);
+            this.search_selected = this.search_contact_results.length ? 0 : -1;
+            this.requestUpdate();
+        } else {
+            this.scheduleMessageSearch();
+        }
+    }
+
+    /** @param {string} scope */
+    setSearchScope(scope) {
+        if (scope === this.search_scope) return;
+        this.search_scope = scope;
+        this.search_selected = 0;
+        this.search_message_results = [];
+        this.search_loading = false;
+        this.search_run_id += 1;
+        this.updateSearchResults();
+        // Clicking a chip moves focus to it; put it back in the field so the
+        // user can keep typing without clicking the field again.
+        /** @type {HTMLInputElement|null} */ (this.querySelector('.recent-search__input'))?.focus();
+    }
+
+    /** Debounces the message search, and clears it below the minimum length. */
+    scheduleMessageSearch() {
+        const query = this.search_query.trim();
+        if (query.length < MIN_MESSAGE_LENGTH) {
+            this.search_run_id += 1;
+            this.search_loading = false;
+            this.search_message_results = [];
+            this.search_selected = -1;
+            this.requestUpdate();
+            return;
+        }
+        // Show the loading state during the debounce too, and never leave the
+        // previous query's results clickable under the new one.
+        this.search_loading = true;
+        this.search_message_results = [];
+        this.search_selected = -1;
+        this.requestUpdate();
+        this.debouncedSearchMessages?.();
+    }
+
+    /** Runs the local message search, discarding stale answers. */
+    async runMessageSearch() {
+        if (!this.isConnected || !this.search_active || this.search_scope !== 'messages') return;
+        const query = this.search_query;
+        if (query.trim().length < MIN_MESSAGE_LENGTH) return;
+
+        const run_id = ++this.search_run_id;
+        this.search_loading = true;
+        this.search_message_results = [];
+        this.search_selected = -1;
+        this.requestUpdate();
+
+        const results = await searchMessages(query).catch(() => []);
+        if (
+            run_id !== this.search_run_id ||
+            !this.search_active ||
+            this.search_scope !== 'messages' ||
+            this.search_query !== query
+        ) {
+            return;
+        }
+        this.search_message_results = results;
+        this.search_selected = results.length ? 0 : -1;
+        this.search_loading = false;
+        this.requestUpdate();
+    }
+
+    /** Closes search and restores the normal conversation list. */
+    closeSearch() {
+        this.search_run_id += 1;
+        this.search_active = false;
+        this.search_scope = 'contacts';
+        this.search_query = '';
+        this.search_contact_results = [];
+        this.search_message_results = [];
+        this.search_selected = -1;
+        this.search_loading = false;
+        this.search_pointer_down = false;
+        // Otherwise a subsequent keystroke would edit text that isn't being
+        // searched (the field stays in the DOM after search closes).
+        /** @type {HTMLInputElement|null} */ (this.querySelector('.recent-search__input'))?.blur();
+        this.requestUpdate();
+    }
+
+    /** Clears the typed text but keeps search mode open. */
+    clearSearch() {
+        this.search_query = '';
+        this.search_selected = -1;
+        this.search_message_results = [];
+        this.search_loading = false;
+        this.search_run_id += 1;
+        this.updateSearchResults();
+        /** @type {HTMLInputElement|null} */ (this.querySelector('.recent-search__input'))?.focus();
+    }
+
+    /** @returns {any[]} */
+    getActiveResults() {
+        return this.search_scope === 'messages' ? this.search_message_results : this.search_contact_results;
+    }
+
+    /** @param {KeyboardEvent} ev */
+    onSearchKeyDown(ev) {
+        if (isComposing(ev)) return;
+
+        if (ev.key === 'Escape') {
+            ev.preventDefault();
+            ev.stopPropagation();
+            this.closeSearch();
+            return;
+        }
+
+        const results = this.getActiveResults();
+        if (!results.length) return;
+
+        if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+            ev.preventDefault();
+            const step = ev.key === 'ArrowDown' ? 1 : -1;
+            const count = results.length;
+            if (this.search_selected < 0) {
+                this.search_selected = step > 0 ? 0 : count - 1;
+            } else {
+                this.search_selected = (this.search_selected + step + count) % count;
+            }
+            this.requestUpdate();
+            this.updateComplete.then(() => {
+                /** @type {HTMLElement|null} */ (this.querySelector('.recent-search__selected'))?.scrollIntoView?.({
+                    block: 'nearest',
+                });
+            });
+        } else if (ev.key === 'Enter') {
+            const result = results[this.search_selected];
+            if (!result) return;
+            ev.preventDefault();
+            if (this.search_scope === 'messages') {
+                this.openMessageResult(ev, result);
+            } else {
+                this.openContactResult(ev, result);
+            }
+        }
+    }
+
+    /**
+     * Escape closes the search even when the focus is on a result rather than
+     * in the field.
+     * @param {KeyboardEvent} ev
+     */
+    onSearchAreaKeyDown(ev) {
+        if (!this.search_active || ev.key !== 'Escape' || isComposing(ev)) return;
+        ev.preventDefault();
+        this.closeSearch();
+    }
+
+    /**
+     * Whether focus is still inside the field, the chips, the results or the
+     * floating panel, which all belong to the search.
+     * @param {Node|null} node
+     * @returns {boolean}
+     */
+    isInsideSearchArea(node) {
+        return (
+            node instanceof Element &&
+            this.contains(node) &&
+            !!node.closest('.recent-list__search, .recent-list__body--search')
+        );
+    }
+
+    /** @param {FocusEvent} ev */
+    onSearchFocusOut(ev) {
+        if (!this.search_active) return;
+        if (this.isInsideSearchArea(/** @type {Node|null} */ (ev.relatedTarget))) return;
+        setTimeout(() => {
+            if (!this.isConnected || !this.search_active || this.search_pointer_down) return;
+            const active = document.activeElement;
+            if (active && active !== document.body && this.isInsideSearchArea(active)) return;
+            this.closeSearch();
+        }, 0);
+    }
+
+    /** @param {PointerEvent} ev */
+    onSearchPointerDown(ev) {
+        if (!this.search_active) return;
+        if (!this.isInsideSearchArea(/** @type {Node|null} */ (ev.target))) {
+            // A click on a non-focusable part of the page may not produce a
+            // focusout that closes search, so close it here as well.
+            this.closeSearch();
+            return;
+        }
+        this.search_pointer_down = true;
+        // A drag that ends outside the area never fires pointerup here.
+        setTimeout(() => (this.search_pointer_down = false), 500);
+    }
+
+    onSearchPointerUp() {
+        if (!this.search_active) return;
+        // Keep the flag through the click that follows the pointerup: the
+        // focus may have left the input just before the result's handler runs.
+        setTimeout(() => (this.search_pointer_down = false), 250);
+    }
+
+    /**
+     * @param {Event} ev
+     * @param {{ jid: string }} contact
+     */
+    openContactResult(ev, contact) {
+        ev?.preventDefault?.();
+        this.closeSearch();
+        api.trigger('openConversation', { view: 'chat', jid: contact.jid });
+    }
+
+    /**
+     * @param {Event} ev
+     * @param {{ conversation: import('@converse/headless').Model, message: import('@converse/headless').BaseMessage }} result
+     */
+    openMessageResult(ev, result) {
+        ev?.preventDefault?.();
+        const { conversation, message } = result;
+        this.closeSearch();
+        const view = getConversationKind(conversation) === 'chat' ? 'chat' : 'room';
+        api.trigger('openConversation', { view, jid: conversation.get('jid') });
+        jumpToMessage(conversation, message);
+    }
+
     showContacts() {
+        this.closeSearch();
         this.model.save({ view: 'contacts' });
     }
 

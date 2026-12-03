@@ -218,7 +218,7 @@ function getPreviewText(message) {
  * @param {Model} message
  * @returns {string}
  */
-function getPreviewPrefix(model, message) {
+export function getPreviewPrefix(model, message) {
     if (isNotesToSelf(model)) return '';
     if (message.get('sender') === 'me') return __('You');
     if (getConversationKind(model) === 'chat') return '';

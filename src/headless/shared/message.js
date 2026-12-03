@@ -297,9 +297,13 @@ class BaseMessage extends ModelWithVCard(ModelWithContact(ColorAwareModel(Messag
      * fallback. Offsets are XEP-0426 Unicode code points, so we slice on the
      * code-point array rather than UTF-16 units.
      * @param {string} text
+     * @param {{ keep_if_unresolved?: boolean }} [options] - Keep the fallback
+     *  when the referenced message isn't held (the default, so it stays the
+     *  only copy of the quoted context). Search passes `false`, since the
+     *  quoted copy must not become searchable text.
      * @returns {string}
      */
-    stripReplyFallback(text) {
+    stripReplyFallback(text, options = {}) {
         const fallback = this.get('fallback')?.[Strophe.NS.REPLY];
         if (!text || !fallback || !this.get('reply_to_id')) return text;
         const chars = [...text];
@@ -315,7 +319,14 @@ class BaseMessage extends ModelWithVCard(ModelWithContact(ColorAwareModel(Messag
         // quoted context. Older isaCloud Android builds send a synthesized
         // fallback, and their original may not be loaded.
         const chatbox = this.collection?.chatbox;
-        if (chatbox?.getReferencedMessage && !chatbox.getReferencedMessage(this.get('reply_to_id'))) return text;
+        const keep_if_unresolved = options.keep_if_unresolved !== false;
+        if (
+            keep_if_unresolved &&
+            chatbox?.getReferencedMessage &&
+            !chatbox.getReferencedMessage(this.get('reply_to_id'))
+        ) {
+            return text;
+        }
         return chars.slice(0, fallback.start).join('') + chars.slice(fallback.end).join('');
     }
 
