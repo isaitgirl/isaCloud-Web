@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "v15-50",
+      "date": "03/12/2026",
+      "items": [
+        {
+          "title": "⌨️ Conversa pronta para digitar",
+          "text": "ao abrir uma conversa por vontade própria, o cursor já fica na caixa de mensagem — inclusive em grupos, pelo modal de nova conversa e ao restaurar uma janela minimizada. Quando a conversa abre sozinha por uma mensagem recebida, o foco não é roubado."
+        },
+        {
+          "title": "⌨️ Busca mais fácil de percorrer",
+          "text": "**Tab** leva aos chips da busca, **←/→** trocam entre Contatos e Mensagens e **Enter/Espaço** voltam para o campo. Na tela vazia com a lista de Contatos aberta, **ESC** volta para as conversas recentes."
+        }
+      ]
+    },
+    {
       "version": "v15-49",
       "date": "03/12/2026",
       "items": [

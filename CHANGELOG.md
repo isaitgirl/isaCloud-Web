@@ -7,6 +7,23 @@ A versão segue o formato `v15-<build>`. O build começa em **0** no primeiro
 commit do fork (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação**. A
 release atual fica registrada em [RELEASE-ISACLOUD.md](RELEASE-ISACLOUD.md).
 
+## v15-50 — 2026-12-03 (`6c6629230`)
+
+- `feat(chat)`: o compositor recebe o foco quando a conversa é aberta por ação da pessoa,
+  esperando a view e o editor rico ficarem prontos. Aberturas automáticas (mensagem recebida,
+  notificação, restauração) não roubam mais o foco; `auto_focus: false` continua valendo. O
+  caminho cobre modal de nova conversa, grupo/canal (com o formulário da sala, não o do painel
+  de participantes), “Mensagem” no perfil Social e restauração de janela minimizada.
+- `feat(search)`: navegação por teclado nos chips de escopo da busca. **Tab** vai do campo para
+  o chip ativo, **←/→** alternam Contatos/Mensagens mantendo o foco no chip, **Enter/Espaço**
+  devolvem ao campo e **Shift+Tab** volta. O botão de limpar saiu da ordem de tabulação; Esc
+  continua fechando/limpando a busca.
+- `feat(chat)`: com a tela vazia do balão IM e a lateral em **Contatos**, **ESC** volta para
+  **Conversas**. O primeiro Esc continua apenas fechando a conversa.
+- `test`: foco em abertura por modal/MUC, `auto_focus: false`, resultado de busca de mensagens
+  sem foco, Tab/←/→/Enter/Shift+Tab na busca e retorno de Contatos para Conversas na tela
+  vazia. Suíte reduzida: 743 + 96 e `types:check`.
+
 ## v15-49 — 2026-12-03 (`ad0407b1a`)
 
 - `feat(chat)`: mensagens em balões, como nos apps mobile, nos temas isaCloud. O balão cobre
