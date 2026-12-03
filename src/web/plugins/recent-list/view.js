@@ -11,7 +11,7 @@ import { CHANGELOG_EVENT, changelog_state } from 'plugins/isacloud-changelog/sta
 import { CustomElement } from 'shared/components/element.js';
 import tplRecentList from './templates/recent-list.js';
 import { isComposing } from 'utils/keyboard.js';
-import { searchContacts } from './search/contacts.js';
+import { searchNames } from './search/contacts.js';
 import { jumpToMessage } from './search/jump.js';
 import { searchMessages } from './search/messages.js';
 import { MIN_MESSAGE_LENGTH } from './search/utils.js';
@@ -146,8 +146,27 @@ export class RecentList extends CustomElement {
         this.listenTo(chatboxes, 'add remove destroy change vcard:add vcard:change', this.scheduleRefresh);
         if (roster) this.listenTo(roster, 'add remove change', this.scheduleRefresh);
         this.listenTo(this.model, 'change', () => this.requestUpdate());
+        this.listenTo(_converse, 'bookmarksInitialized', this.onBookmarksInitialized);
         chatboxes.forEach((model) => this.watchConversation(model));
         this.listenTo(chatboxes, 'add', (model) => this.watchConversation(model));
+        // Bookmarks may have been initialized before this view was created.
+        this.onBookmarksInitialized(_converse.state.bookmarks);
+    }
+
+    /**
+     * The name search reads bookmarks, which are fetched after the chatboxes
+     * and can arrive after this list is mounted.
+     * @param {import('@converse/headless').Bookmarks} [bookmarks]
+     */
+    onBookmarksInitialized(bookmarks) {
+        if (!bookmarks) return;
+        this.stopListening(bookmarks, 'add remove change', this.onBookmarksChanged);
+        this.listenTo(bookmarks, 'add remove change', this.onBookmarksChanged);
+        this.scheduleRefresh();
+    }
+
+    onBookmarksChanged() {
+        this.scheduleRefresh();
     }
 
     /**
@@ -170,7 +189,7 @@ export class RecentList extends CustomElement {
     refresh() {
         getConversations().forEach((model) => this.cacheSummary(model));
         if (this.search_active && this.search_scope === 'contacts') {
-            this.search_contact_results = searchContacts(this.search_query);
+            this.search_contact_results = searchNames(this.search_query);
             if (this.search_selected >= this.search_contact_results.length) {
                 this.search_selected = this.search_contact_results.length - 1;
             }
@@ -253,7 +272,7 @@ export class RecentList extends CustomElement {
     /** Refreshes whichever scope is active, without changing the typed query. */
     updateSearchResults() {
         if (this.search_scope === 'contacts') {
-            this.search_contact_results = searchContacts(this.search_query);
+            this.search_contact_results = searchNames(this.search_query);
             this.search_selected = this.search_contact_results.length ? 0 : -1;
             this.requestUpdate();
         } else {
@@ -285,15 +304,25 @@ export class RecentList extends CustomElement {
     }
 
     /**
-     * Focuses the search field or the active scope chip once the re-render
-     * caused by a scope change has landed.
-     * @param {'input'|'chip'} target
+     * Focuses the search field, the active scope chip or the results list once
+     * the re-render caused by a scope change has landed. With no results, the
+     * reverse direction falls back to the last chip, so Shift+Tab still stays
+     * inside the search.
+     * @param {'input'|'chip'|'results'} target
      */
     async focusSearchControl(target) {
         await this.updateComplete;
-        const selector =
-            target === 'chip' ? `.recent-search__scope[data-scope="${this.search_scope}"]` : '.recent-search__input';
+        let selector = '.recent-search__input';
+        if (target === 'chip') selector = `.recent-search__scope[data-scope="${this.search_scope}"]`;
+        if (target === 'results') {
+            selector = this.search_scope === 'messages' ? '#recent-search-messages' : '#recent-search-contacts';
+        }
         /** @type {HTMLElement|null} */ (this.querySelector(selector))?.focus();
+        if (target === 'results' && !this.querySelector(selector)) {
+            /** @type {HTMLElement|null} */ (
+                this.querySelector('.recent-search__scope[data-scope="messages"]')
+            )?.focus();
+        }
     }
 
     /**
@@ -398,6 +427,15 @@ export class RecentList extends CustomElement {
     onSearchKeyDown(ev) {
         if (isComposing(ev)) return;
 
+        // Reverse the forward cycle: field -> chips -> results -> field.
+        // Shift+Tab from the field goes to the last stop inside the search.
+        if (this.search_active && ev.key === 'Tab' && ev.shiftKey) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            this.focusSearchControl('results');
+            return;
+        }
+
         if (ev.key === 'Escape') {
             ev.preventDefault();
             ev.stopPropagation();
@@ -427,6 +465,55 @@ export class RecentList extends CustomElement {
             const result = results[this.search_selected];
             if (!result) return;
             ev.preventDefault();
+            if (this.search_scope === 'messages') {
+                this.openMessageResult(ev, result);
+            } else {
+                this.openContactResult(ev, result);
+            }
+        }
+    }
+
+    /**
+     * Keyboard navigation while the results list itself has the focus (reached
+     * with Tab after the scope chips), so the search doesn't fall through to
+     * the browser chrome.
+     * @param {KeyboardEvent} ev
+     */
+    onSearchResultsKeyDown(ev) {
+        if (isComposing(ev)) return;
+        const results = this.getActiveResults();
+        if (!results.length) return;
+        const count = results.length;
+
+        // Keep the keyboard inside the search: after the results, Tab cycles
+        // back to the field. Shift+Tab keeps its normal reverse direction.
+        if (ev.key === 'Tab' && !ev.shiftKey) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            this.focusSearchControl('input');
+            return;
+        }
+
+        if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const step = ev.key === 'ArrowDown' ? 1 : -1;
+            if (this.search_selected < 0) {
+                this.search_selected = step > 0 ? 0 : count - 1;
+            } else {
+                this.search_selected = (this.search_selected + step + count) % count;
+            }
+            this.requestUpdate();
+            this.updateComplete.then(() => {
+                /** @type {HTMLElement|null} */ (this.querySelector('.recent-search__selected'))?.scrollIntoView?.({
+                    block: 'nearest',
+                });
+            });
+        } else if (ev.key === 'Enter') {
+            const result = results[this.search_selected];
+            if (!result) return;
+            ev.preventDefault();
+            ev.stopPropagation();
             if (this.search_scope === 'messages') {
                 this.openMessageResult(ev, result);
             } else {
@@ -494,13 +581,18 @@ export class RecentList extends CustomElement {
     }
 
     /**
+     * Opens a result of the name scope: the 1:1 chat for a person, or the room
+     * for a bookmarked group/channel.
      * @param {Event} ev
-     * @param {{ jid: string }} contact
+     * @param {import('./search/contacts.js').NameResult} result
      */
-    openContactResult(ev, contact) {
+    openContactResult(ev, result) {
         ev?.preventDefault?.();
         this.closeSearch();
-        api.trigger('openConversation', { view: 'chat', jid: contact.jid });
+        /** @type {{ view: 'chat'|'room', jid: string, attrs?: { name: string } }} */
+        const data = { view: result.view ?? 'chat', jid: result.jid };
+        if (result.attrs) data.attrs = result.attrs;
+        api.trigger('openConversation', data);
     }
 
     /**

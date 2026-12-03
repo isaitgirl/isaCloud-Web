@@ -5,6 +5,7 @@ import { userEvent } from 'vitest/browser';
 const { stx, u } = converse.env;
 
 const SETTINGS = { view_mode: 'fullscreen', show_recent_list: true, allow_bookmarks: false };
+const BOOKMARK_SETTINGS = { ...SETTINGS, allow_bookmarks: true };
 const LOUNGE = 'lounge@montague.lit';
 const OUTSIDER = 'outsider@montague.lit';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -126,7 +127,7 @@ describe('Search in the conversation list', function () {
             await u.waitUntil(() => scopeChips(list).length === 2);
             // The existing filters are hidden while the search is active.
             expect(list.querySelector('.recent-list__filters')).toBeNull();
-            expect(scope(list, 'Contacts').getAttribute('aria-pressed')).toBe('true');
+            expect(scope(list, 'Conversations').getAttribute('aria-pressed')).toBe('true');
             expect(scope(list, 'Messages').getAttribute('aria-pressed')).toBe('false');
 
             input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -198,10 +199,10 @@ describe('Search in the conversation list', function () {
             await u.waitUntil(() => contactRows(list).some((row) => row.getAttribute('data-jid') === OUTSIDER));
             expect(contactRows(list).map((row) => row.getAttribute('data-jid'))).toContain(OUTSIDER);
 
-            // Rooms and channels are not people.
+            // A room that isn't bookmarked is left out of the name scope.
             typeSearch(list, 'lounge');
             await u.waitUntil(() => contactRows(list).length === 0);
-            expect(list.querySelector('.recent-list__empty-text').textContent.trim()).toBe('No contacts found');
+            expect(list.querySelector('.recent-list__empty-text').textContent.trim()).toBe('No conversations found');
 
             // An empty query lists everyone, for discovery.
             typeSearch(list, '');
@@ -211,6 +212,116 @@ describe('Search in the conversation list', function () {
                     .map((row) => row.getAttribute('data-jid'))
                     .sort(),
             ).toEqual([mercutio, juliet, OUTSIDER].sort());
+        }),
+    );
+
+    it(
+        'searches bookmarked groups and channels by name, with accents and case ignored',
+        mock.initConverse(converse, ['chatBoxesFetched'], BOOKMARK_SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 2);
+            await mock.waitUntilBookmarksReturned(_converse);
+            const cafe = 'cafe@conference.shakespeare.lit';
+            const juliet = mock.getContactJID(1);
+            _converse.state.bookmarks.create({ jid: cafe, name: 'Café dos Atores', autojoin: false });
+
+            const list = await getRecentList(_converse);
+            typeSearch(list, 'CAFE');
+            await u.waitUntil(() => contactRows(list).some((row) => row.getAttribute('data-jid') === cafe));
+            const cafe_row = contactRows(list).find((row) => row.getAttribute('data-jid') === cafe);
+            expect(cafe_row.querySelector('.recent-search__match').textContent).toBe('Café');
+
+            // People and bookmarked rooms are mixed in the same list.
+            typeSearch(list, 'ca');
+            await u.waitUntil(
+                () =>
+                    contactRows(list).some((row) => row.getAttribute('data-jid') === cafe) &&
+                    contactRows(list).some((row) => row.getAttribute('data-jid') === juliet),
+            );
+            const names = contactRows(list).map((row) => row.querySelector('.recent-item__name').textContent);
+            expect(names).toContain('Café dos Atores');
+            expect(names).toContain('Juliet Capulet');
+        }),
+    );
+
+    it(
+        'opens a bookmarked room with its name, and falls back to initials without an avatar',
+        mock.initConverse(converse, ['chatBoxesFetched'], BOOKMARK_SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 1);
+            await mock.waitUntilBookmarksReturned(_converse);
+            const cafe = 'cafe@conference.shakespeare.lit';
+            _converse.state.bookmarks.create({ jid: cafe, name: 'Café dos Atores', autojoin: false });
+
+            const list = await getRecentList(_converse);
+            typeSearch(list, 'cafe');
+            await u.waitUntil(() => contactRows(list).length === 1);
+            const row = contactRows(list)[0];
+            // A bookmark has no `getAvatarStyle`, so the row must not hand it
+            // to `<converse-avatar>`.
+            const fallback = row.querySelector('.recent-search__avatar-fallback');
+            expect(fallback).not.toBeNull();
+            expect(fallback.textContent.trim()).toBe('CA');
+
+            // Open in isolation: the app would otherwise try to join the room.
+            const trigger = vi.spyOn(_converse.api, 'trigger').mockImplementation(() => {});
+            row.querySelector('a').click();
+            expect(trigger).toHaveBeenCalledWith('openConversation', {
+                view: 'room',
+                jid: cafe,
+                attrs: { name: 'Café dos Atores' },
+            });
+        }),
+    );
+
+    it(
+        'does not duplicate a bookmarked room that is already in the recent list',
+        mock.initConverse(converse, ['chatBoxesFetched'], BOOKMARK_SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 1);
+            await mock.waitUntilBookmarksReturned(_converse);
+            _converse.state.bookmarks.create({ jid: LOUNGE, name: 'The Lounge', autojoin: false });
+            const room = await mock.openAndEnterMUC(_converse, LOUNGE, 'romeo');
+            await room.handleMessageStanza(mucMessage(LOUNGE, 'capulet', 'Bem-vindo'));
+
+            const list = await getRecentList(_converse);
+            typeSearch(list, 'lounge');
+            await u.waitUntil(
+                () => contactRows(list).filter((row) => row.getAttribute('data-jid') === LOUNGE).length === 1,
+            );
+            const rows = contactRows(list).filter((row) => row.getAttribute('data-jid') === LOUNGE);
+            expect(rows).toHaveLength(1);
+            // The open room keeps its chatbox (and therefore its avatar).
+            expect(rows[0].querySelector('converse-avatar')).not.toBeNull();
+            expect(rows[0].querySelector('.recent-search__avatar-fallback')).toBeNull();
+        }),
+    );
+
+    it(
+        'includes bookmarked rooms in the empty query, for discovery',
+        mock.initConverse(converse, ['chatBoxesFetched'], BOOKMARK_SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 2);
+            await mock.waitUntilBookmarksReturned(_converse);
+            const cafe = 'cafe@conference.shakespeare.lit';
+            _converse.state.bookmarks.create({ jid: cafe, name: 'Café dos Atores', autojoin: false });
+
+            const list = await getRecentList(_converse);
+            typeSearch(list, '');
+            await u.waitUntil(() => contactRows(list).some((row) => row.getAttribute('data-jid') === cafe));
+            const names = contactRows(list).map((row) => row.querySelector('.recent-item__name').textContent);
+            expect(names).toContain('Café dos Atores');
+            expect(names).toContain('Juliet Capulet');
+        }),
+    );
+
+    it(
+        'labels the name scope "Conversations", since it now covers people and rooms',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 1);
+            const list = await getRecentList(_converse);
+
+            typeSearch(list, '');
+            await u.waitUntil(() => scopeChips(list).length === 2);
+            expect(scope(list, 'Conversations')).not.toBeUndefined();
+            expect(scope(list, 'Conversations').getAttribute('aria-pressed')).toBe('true');
+            expect(scope(list, 'Contacts')).toBeUndefined();
         }),
     );
 
@@ -535,25 +646,51 @@ describe('Search in the conversation list', function () {
     );
 
     it(
-        'moves Tab from the field to the active scope chip, skipping the clear button',
+        'moves Tab through the scope chips, skipping the clear button',
         mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
             await mock.waitForRoster(_converse, 'current', 1);
             const list = await getRecentList(_converse);
-            const input = typeSearch(list, 'juliet');
+            const input = typeSearch(list, 'mercutio');
             await u.waitUntil(() => scopeChips(list).length === 2);
 
-            const contacts = scope(list, 'Contacts');
+            const contacts = scope(list, 'Conversations');
             const messages = scope(list, 'Messages');
-            // Roving tabindex: only the active chip is a tab stop, and the
-            // clear button sits after the field without taking a tab stop.
+            // Both chips are normal tab stops; the clear button sits after
+            // the field without taking one.
             expect(contacts.getAttribute('tabindex')).toBe('0');
-            expect(messages.getAttribute('tabindex')).toBe('-1');
+            expect(messages.getAttribute('tabindex')).toBe('0');
             expect(list.querySelector('.recent-search__clear').getAttribute('tabindex')).toBe('-1');
 
             input.focus();
             await userEvent.keyboard('{Tab}');
             await u.waitUntil(() => document.activeElement === contacts);
             expect(contacts.getAttribute('aria-pressed')).toBe('true');
+
+            // A second Tab reaches the other chip instead of leaving the search.
+            await userEvent.keyboard('{Tab}');
+            await u.waitUntil(() => document.activeElement === messages);
+            expect(messages.getAttribute('aria-pressed')).toBe('false');
+
+            // A third Tab lands on the results list, not the browser chrome.
+            await userEvent.keyboard('{Tab}');
+            const results = await u.waitUntil(() => list.querySelector('#recent-search-contacts'));
+            await u.waitUntil(() => document.activeElement === results);
+            expect(results.getAttribute('tabindex')).toBe('0');
+
+            // Tab from the results returns to the field instead of leaving the search.
+            await userEvent.keyboard('{Tab}');
+            await u.waitUntil(() => document.activeElement === input);
+            expect(scopeChips(list)).toHaveLength(2);
+
+            // Shift+Tab walks the cycle backwards, starting with the results.
+            await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+            await u.waitUntil(() => document.activeElement === results);
+            await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+            await u.waitUntil(() => document.activeElement === messages);
+            await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+            await u.waitUntil(() => document.activeElement === contacts);
+            await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+            await u.waitUntil(() => document.activeElement === input);
         }),
     );
 
@@ -565,35 +702,35 @@ describe('Search in the conversation list', function () {
             const input = typeSearch(list, '');
             await u.waitUntil(() => scopeChips(list).length === 2);
 
-            scope(list, 'Contacts').focus();
+            scope(list, 'Conversations').focus();
             await userEvent.keyboard('{ArrowRight}');
             await u.waitUntil(() => scope(list, 'Messages')?.getAttribute('aria-pressed') === 'true');
             await u.waitUntil(() => document.activeElement === scope(list, 'Messages'));
             expect(document.activeElement).not.toBe(input);
-            expect(scope(list, 'Contacts').getAttribute('aria-pressed')).toBe('false');
+            expect(scope(list, 'Conversations').getAttribute('aria-pressed')).toBe('false');
             expect(scope(list, 'Messages').getAttribute('tabindex')).toBe('0');
-            expect(scope(list, 'Contacts').getAttribute('tabindex')).toBe('-1');
+            expect(scope(list, 'Conversations').getAttribute('tabindex')).toBe('0');
 
             // ArrowLeft wraps back to the contacts scope, still focused there.
             await userEvent.keyboard('{ArrowLeft}');
-            await u.waitUntil(() => scope(list, 'Contacts')?.getAttribute('aria-pressed') === 'true');
-            await u.waitUntil(() => document.activeElement === scope(list, 'Contacts'));
+            await u.waitUntil(() => scope(list, 'Conversations')?.getAttribute('aria-pressed') === 'true');
+            await u.waitUntil(() => document.activeElement === scope(list, 'Conversations'));
 
             // Enter on the active chip is a normal button activation and
             // returns the user to the field to type.
             await userEvent.keyboard('{Enter}');
             await u.waitUntil(() => document.activeElement === input);
-            expect(scope(list, 'Contacts').getAttribute('aria-pressed')).toBe('true');
+            expect(scope(list, 'Conversations').getAttribute('aria-pressed')).toBe('true');
 
             // Shift+Tab from the active chip goes back to the field as well.
             await userEvent.keyboard('{Tab}');
-            await u.waitUntil(() => document.activeElement === scope(list, 'Contacts'));
+            await u.waitUntil(() => document.activeElement === scope(list, 'Conversations'));
             await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
             await u.waitUntil(() => document.activeElement === input);
 
             // Space activates the chip too, as a native button would.
             await userEvent.keyboard('{Tab}');
-            await u.waitUntil(() => document.activeElement === scope(list, 'Contacts'));
+            await u.waitUntil(() => document.activeElement === scope(list, 'Conversations'));
             await userEvent.keyboard(' ');
             await u.waitUntil(() => document.activeElement === input);
         }),

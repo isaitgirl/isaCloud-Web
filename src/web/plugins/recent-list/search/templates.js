@@ -85,7 +85,7 @@ export function tplSearch(el) {
             active
                 ? html`<div class="recent-search__scopes" role="group" aria-label="${t('Search scopes')}">
                       ${[
-                          ['contacts', t('Contacts')],
+                          ['contacts', t('Conversations')],
                           ['messages', t('Messages')],
                       ].map(
                           ([id, label]) =>
@@ -93,7 +93,7 @@ export function tplSearch(el) {
                                   type="button"
                                   class="recent-list__chip recent-search__scope ${scope === id ? 'active' : ''}"
                                   data-scope="${id}"
-                                  tabindex="${scope === id ? '0' : '-1'}"
+                                  tabindex="0"
                                   aria-pressed="${scope === id ? 'true' : 'false'}"
                                   @click=${() => el.setSearchScope(id)}
                                   @keydown=${(/** @type {KeyboardEvent} */ ev) => el.onSearchScopeKeyDown(ev)}
@@ -108,7 +108,21 @@ export function tplSearch(el) {
 }
 
 /**
- * The inline contact results: people from the roster and recent 1:1 chats.
+ * Initials for the avatar fallback of a result whose model has no
+ * `getAvatarStyle` (a room that only exists as a bookmark).
+ * @param {string} name
+ * @returns {string}
+ */
+function getInitials(name) {
+    const names = name?.trim().split(/\s+/);
+    if (!names?.length) return '';
+    if (names.length === 1) return names[0].charAt(0).toUpperCase();
+    return names[0].charAt(0).toUpperCase() + names[names.length - 1].charAt(0).toUpperCase();
+}
+
+/**
+ * The inline name results: people from the roster and recent 1:1 chats, and
+ * bookmarked groups/channels.
  * @param {RecentList} el
  */
 export function tplContactResults(el) {
@@ -116,49 +130,59 @@ export function tplContactResults(el) {
     const words = getWords(el.search_query);
     if (!results.length) {
         return html`<div class="recent-list__empty">
-            <p class="recent-list__empty-text">${t('No contacts found')}</p>
+            <p class="recent-list__empty-text">${t('No conversations found')}</p>
         </div>`;
     }
     return html`<ul
         id="recent-search-contacts"
         class="recent-list__items recent-search__contacts"
         role="listbox"
+        tabindex="0"
         aria-label="${t('Search results')}"
+        @keydown=${(/** @type {KeyboardEvent} */ ev) => el.onSearchResultsKeyDown(ev)}
     >
-        ${results.map(
-            (result, index) =>
-                html`<li
-                    id="recent-search-contact-${index}"
-                    class="recent-item recent-search__contact ${
-                        el.search_selected === index ? 'selected recent-search__selected' : ''
-                    }"
-                    data-jid="${result.jid}"
-                    data-index="${index}"
-                    role="option"
-                    aria-selected="${el.search_selected === index ? 'true' : 'false'}"
+        ${results.map((result, index) => {
+            // A bookmark-only room has no model: `<converse-avatar>` would call
+            // `getAvatarStyle` on the Bookmark and fail, so it gets initials.
+            const avatar_model = result.model?.getAvatarStyle ? result.model : null;
+            return html`<li
+                id="recent-search-contact-${index}"
+                class="recent-item recent-search__contact ${
+                    el.search_selected === index ? 'selected recent-search__selected' : ''
+                }"
+                data-jid="${result.jid}"
+                data-index="${index}"
+                role="option"
+                aria-selected="${el.search_selected === index ? 'true' : 'false'}"
+            >
+                <a
+                    href="#"
+                    class="recent-item__link recent-search__contact-link"
+                    title="${result.jid}"
+                    @click=${(/** @type {Event} */ ev) => el.openContactResult(ev, result)}
                 >
-                    <a
-                        href="#"
-                        class="recent-item__link recent-search__contact-link"
-                        title="${result.jid}"
-                        @click=${(/** @type {Event} */ ev) => el.openContactResult(ev, result)}
-                    >
-                        <span class="recent-item__avatar">
-                            <converse-avatar
-                                .model=${result.model}
-                                class="avatar"
-                                name=${result.name}
-                                nonce=${result.model.vcard?.get('vcard_updated')}
-                                height="44"
-                                width="44"
-                            ></converse-avatar>
-                        </span>
-                        <span class="recent-item__body">
-                            <span class="recent-item__name">${tplSegments(highlightSegments(result.name, words))}</span>
-                        </span>
-                    </a>
-                </li>`,
-        )}
+                    <span class="recent-item__avatar">
+                        ${
+                            avatar_model
+                                ? html`<converse-avatar
+                                      .model=${avatar_model}
+                                      class="avatar"
+                                      name=${result.name}
+                                      nonce=${avatar_model.vcard?.get('vcard_updated')}
+                                      height="44"
+                                      width="44"
+                                  ></converse-avatar>`
+                                : html`<span class="avatar recent-search__avatar-fallback" aria-label="${result.name}"
+                                      >${getInitials(result.name)}</span
+                                  >`
+                        }
+                    </span>
+                    <span class="recent-item__body">
+                        <span class="recent-item__name">${tplSegments(highlightSegments(result.name, words))}</span>
+                    </span>
+                </a>
+            </li>`;
+        })}
     </ul>`;
 }
 
@@ -187,7 +211,9 @@ export function tplMessageResults(el) {
         id="recent-search-messages"
         class="recent-search__messages"
         role="listbox"
+        tabindex="0"
         aria-label="${t('Message results')}"
+        @keydown=${(/** @type {KeyboardEvent} */ ev) => el.onSearchResultsKeyDown(ev)}
     >
         ${results.map((result, index) => {
             const name = result.conversation.getDisplayName();

@@ -122,6 +122,38 @@ $pink: #ff006f;
         }
     }
 
+    // A bookmarked room that was never opened has no model to take an avatar
+    // from, so the row shows its initials instead.
+    .recent-search__avatar-fallback {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: var(--isa-inset-bg, rgba(0, 0, 0, 0.12));
+        color: var(--subdued-color, #6c757d);
+        font-size: 16px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    // The selected chip and the focused chip are different states. The gap in
+    // the outline keeps the ring visible even on the pink selected background.
+    .recent-search__scope:focus-visible {
+        outline: 2px solid var(--pink);
+        outline-offset: 2px;
+    }
+
+    // The results list is one tab stop after the chips, rather than letting
+    // Tab fall through to the browser chrome.
+    .recent-search__contacts:focus-visible,
+    .recent-search__messages:focus-visible {
+        border-radius: 10px;
+        outline: 2px solid var(--pink);
+        outline-offset: 2px;
+    }
+
     .recent-search__message {
         border-radius: 10px;
         cursor: pointer;
