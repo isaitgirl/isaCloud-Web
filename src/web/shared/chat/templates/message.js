@@ -40,6 +40,21 @@ export default (el) => {
         ? html`<converse-time timestamp="${display_time}" class="chat-msg__time"></converse-time>`
         : '';
     const should_show_header = !is_action && !is_followup;
+
+    // The isaCloud themes put the time inside the bubble, in HH:MM, and the
+    // message menu in its top-right corner. Other themes keep the relative
+    // time in the heading and the actions beside the body.
+    const is_isacloud = !!el.closest('.theme-isacloud, .theme-isacloud-dark');
+    const tpl_bubble_time =
+        is_isacloud && !is_action
+            ? html`<time class="chat-msg__bubble-time" datetime="${display_time}" title="${pretty_time}"
+                  >${dayjs(display_time).format('HH:mm')}</time
+              >`
+            : '';
+    // A function, not a shared TemplateResult: the actions are rendered in
+    // two different positions depending on whether the message has a bubble.
+    const tpl_message_actions = () =>
+        html`<converse-message-actions .model=${el.model} ?is_retracted=${is_retracted}></converse-message-actions>`;
     const should_show_avatar = el.shouldShowAvatar() && should_show_header;
 
     // The model to use for the avatar.
@@ -112,8 +127,14 @@ export default (el) => {
                                   </button>
                               </span>
                               ${hats.map((h) => html`<span class="badge badge-secondary">${h.title}</span>`)}
-
-                              <converse-time timestamp="${display_time}" class="chat-msg__time"></converse-time>
+                              ${
+                                  is_isacloud
+                                      ? ''
+                                      : html`<converse-time
+                                            timestamp="${display_time}"
+                                            class="chat-msg__time"
+                                        ></converse-time>`
+                              }
                               ${
                                   el.model.get('is_encrypted')
                                       ? html`<converse-icon
@@ -149,13 +170,11 @@ export default (el) => {
                                 : ''
                         }
                         ${is_retracted ? el.renderRetraction(tpl_action_time) : el.renderMessageText(tpl_action_time)}
+                        ${tpl_bubble_time} ${is_action ? '' : tpl_message_actions()}
                     </div>
                     ${el.model.get('send_status') === 'failed' ? tplSendFailed(el) : ''}
                     ${el.model.get('send_status') === 'pending' ? tplSendPending(el) : ''}
-                    <converse-message-actions
-                        .model=${el.model}
-                        ?is_retracted=${is_retracted}
-                    ></converse-message-actions>
+                    ${is_action ? tpl_message_actions() : ''}
                 </div>
 
                 <converse-reactions .model=${el.model}></converse-reactions>

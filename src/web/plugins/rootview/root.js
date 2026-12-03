@@ -24,6 +24,7 @@ export default class ConverseRoot extends CustomElement {
         const settings = api.settings.get();
         this.listenTo(settings, 'change:view_mode', () => this.setThemeAttributes());
         this.listenTo(settings, 'change:singleton', () => this.setThemeAttributes());
+        this.listenTo(_converse, 'themeModeChanged', () => this.setThemeAttributes());
         window.matchMedia('(prefers-color-scheme: dark)').addListener(() => this.setThemeAttributes());
         window.matchMedia('(prefers-color-scheme: light)').addListener(() => this.setThemeAttributes());
     }

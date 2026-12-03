@@ -45,6 +45,13 @@
     --isa-form-shadow: 0 1px 2px rgba(20, 32, 43, 0.06);
     --isa-gap: 12px;
 
+    // Message bubbles, matching the isaCloud mobile apps. Used by
+    // _isacloud-layout.scss.
+    --msg-bubble-out-bg: #ffd9e8;
+    --msg-bubble-out-color: #5c0024;
+    --msg-bubble-in-bg: #f0f0f0;
+    --msg-bubble-in-color: #1a1c1e;
+
     // Base variables
     // --------------
     --foreground-color: var(--ink);
@@ -192,6 +199,13 @@
     --isa-card-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
     --isa-form-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
     --isa-gap: 12px;
+
+    // Message bubbles, matching the isaCloud mobile apps. Used by
+    // _isacloud-layout.scss.
+    --msg-bubble-out-bg: #ffd9e8;
+    --msg-bubble-out-color: #5c0024;
+    --msg-bubble-in-bg: #39434d;
+    --msg-bubble-in-color: #eef2f5;
 
     // Base variables
     // --------------

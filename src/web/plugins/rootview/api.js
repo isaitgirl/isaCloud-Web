@@ -1,5 +1,6 @@
 import { _converse, api } from '@converse/headless';
 import { getTheme, isDarkTheme } from './utils.js';
+import { getThemeMode, setThemeMode } from './theme-mode.js';
 import { registerProtocolHandler } from './protocol-handler.js';
 import { shortcuts } from './shortcuts.js';
 
@@ -79,6 +80,27 @@ const apps_api = {
          */
         isDark(el) {
             return isDarkTheme(el);
+        },
+
+        mode: {
+            /**
+             * The user's colour-theme choice: `auto` follows the system,
+             * `light` or `dark` pin it on this device.
+             * @returns {import('./theme-mode').ThemeMode}
+             */
+            get() {
+                return getThemeMode();
+            },
+
+            /**
+             * Applies and remembers a colour-theme choice. `auto` goes back to
+             * following the system setting.
+             * @param {import('./theme-mode').ThemeMode} mode
+             * @returns {void}
+             */
+            set(mode) {
+                setThemeMode(mode);
+            },
         },
     },
 

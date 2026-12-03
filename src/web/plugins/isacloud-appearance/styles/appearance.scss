@@ -1,0 +1,68 @@
+// isaCloud appearance: the section in Settings → About. Only theme variables
+// are used, so the section itself follows the light and dark themes.
+
+.conversejs {
+    .isacloud-appearance {
+        margin-top: 1.5em;
+        padding-top: 1.25em;
+        border-top: 1px solid var(--isa-border);
+        color: var(--foreground-color);
+        text-align: start;
+
+        &__title {
+            margin: 0 0 0.4em;
+            font-size: 1em;
+            font-weight: 600;
+        }
+
+        &__text {
+            margin: 0 0 0.75em;
+            color: var(--subdued-color);
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        &__options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5em;
+        }
+
+        &__option {
+            padding: 0.4em 0.9em;
+            border: 1px solid var(--isa-border);
+            border-radius: 999px;
+            background-color: var(--isa-inset-bg);
+            color: var(--foreground-color);
+            font-size: 13px;
+            cursor: pointer;
+            transition:
+                border-color 0.15s ease,
+                background-color 0.15s ease,
+                color 0.15s ease;
+
+            &:hover {
+                border-color: color-mix(in srgb, var(--pink) 45%, var(--isa-border));
+            }
+
+            &:focus-visible {
+                outline: 2px solid var(--pink);
+                outline-offset: 1px;
+            }
+
+            &--active {
+                border-color: var(--pink);
+                background-color: color-mix(in srgb, var(--pink) 14%, var(--isa-card-bg));
+                color: var(--pink);
+                font-weight: 600;
+            }
+        }
+
+        &__hint {
+            margin: 0.75em 0 0;
+            color: var(--subdued-color);
+            font-size: 12px;
+            line-height: 1.45;
+        }
+    }
+}

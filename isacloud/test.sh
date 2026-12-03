@@ -28,6 +28,7 @@ MAIN_SPECS=(
     src/web/plugins/chatview/tests/attachment-menu.js # isaCloud: anexos em pt_BR
     src/web/plugins/chatview/tests/markers.js
     src/web/plugins/chatview/tests/messages.js
+    src/web/plugins/chatview/tests/message-bubbles.js # isaCloud: balões de mensagem
     src/web/plugins/chatview/tests/message-form.js # isaCloud: Shift+Enter quebra linha no compositor
     src/web/plugins/chatview/tests/message-window.js # isaCloud: janela da lista de mensagens
     src/web/plugins/chatview/tests/retractions.js
@@ -38,6 +39,7 @@ MAIN_SPECS=(
     src/web/plugins/notifications/tests/notification.js # isaCloud: contador de não lidas no título
     src/web/plugins/profile/tests/
     src/web/plugins/roomslist/tests/
+    src/web/plugins/isacloud-appearance/tests/ # isaCloud: escolha do tema claro/escuro
     src/web/plugins/isacloud-changelog/tests/ # isaCloud: novidades na lista
     src/web/plugins/isacloud-stickers/tests/ # isaCloud: figurinhas
     src/web/plugins/isacloud-conference/tests/ # isaCloud: vídeo conferência

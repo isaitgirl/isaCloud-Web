@@ -49,10 +49,259 @@
 
 &.theme-isacloud,
 &.theme-isacloud-dark {
-    // Our own messages on a light grey plate, to tell them apart.
-    .chat-msg.chat-msg--self {
-        background-color: color-mix(in srgb, var(--text-color) 7%, transparent);
-        border-radius: 10px;
+    // isaCloud has no coloured row highlight on hover: the bubble itself is the
+    // only surface, so the conversation background stays put.
+    .chatbox .chat-msg.chat-msg:hover {
+        background-color: transparent;
+    }
+
+    // A new participant starts a new block: more air between one person's last
+    // message and the next person's first. Follow-ups keep the tight gap.
+    .chatbox .chat-msg:not(.chat-msg--followup) {
+        margin-block-start: 12px;
+    }
+
+    // A sticker has no bubble, but its actions are still anchored to it.
+    .chatbox .chat-msg--sticker .chat-msg__message {
+        position: relative;
+    }
+
+    // Messages: a bubble around the text only, as in the mobile apps. The row
+    // and the avatar stay on the conversation background, and the 1px of
+    // padding above and below each bubble leaves 2px of background between
+    // consecutive messages.
+    .chatbox .chat-msg:not(.chat-msg--action):not(.chat-msg--sticker) {
+        padding-block: 1px;
+
+        .chat-msg__body {
+            align-items: flex-start;
+            justify-content: flex-start;
+            gap: 4px;
+        }
+
+        // Fits the text instead of filling the row, and stops short of the
+        // quick actions, so that a full-width line never runs into them. The
+        // message menu sits inside this box, at its top-right corner.
+        .chat-msg__message {
+            position: relative;
+            flex: 0 1 auto;
+            width: auto;
+            min-width: 0;
+            max-width: calc(100% - 28px);
+            padding: 6px 10px;
+            border-radius: 14px;
+            background-color: var(--msg-bubble-in-bg);
+            color: var(--msg-bubble-in-color);
+        }
+
+        // Leave the menu its corner on every line, so text never runs beneath
+        // the circle.
+        .chat-msg__body--wrapper {
+            padding-inline-end: 28px;
+        }
+
+        .chat-msg__bubble-time {
+            display: block;
+            align-self: stretch;
+            margin-top: 1.5em;
+            text-align: end;
+            font-size: 0.8em;
+            line-height: 1.4;
+            font-variant-numeric: tabular-nums;
+            opacity: 0.8;
+            white-space: nowrap;
+        }
+
+        &.chat-msg--self .chat-msg__message {
+            background-color: var(--msg-bubble-out-bg);
+            color: var(--msg-bubble-out-color);
+        }
+
+        // Everything inside the bubble takes its foreground colour, instead of
+        // the theme's link and heading colours.
+        .chat-msg__message {
+            .chat-msg__text,
+            .chat-msg__subject,
+            .chat-msg__media,
+            .chat-msg__error,
+            a {
+                color: inherit;
+            }
+            blockquote {
+                border-inline-start-color: currentColor;
+                color: inherit;
+                opacity: 0.85;
+            }
+            .chat-msg__edit-modal svg,
+            .chat-msg__receipt svg,
+            .fa-lock svg {
+                fill: currentColor;
+            }
+        }
+    }
+
+    // Sent messages line up on the right, with the sender's own avatar on that
+    // side too. The body is reversed as well, so the bubble stays at the right
+    // edge and any "sending" or "failed" marker goes to its left.
+    .chatbox .chat-msg.chat-msg--self:not(.chat-msg--action) {
+        flex-direction: row-reverse;
+
+        .chat-msg__content {
+            flex: 1 1 auto;
+            width: auto;
+            min-width: 0;
+            margin-inline-start: 0;
+            margin-inline-end: 0.5rem;
+        }
+
+        .chat-msg__heading {
+            text-align: end;
+        }
+
+        .chat-msg__body {
+            flex-direction: row-reverse;
+            justify-content: flex-start;
+        }
+
+        // Only sent messages keep the shortcuts to the left of the bubble.
+        .chat-msg__message {
+            margin-inline-start: 28px;
+        }
+
+        .chat-msg__quick-actions {
+            right: calc(100% + 4px);
+            left: auto;
+        }
+
+        // The avatar is centred on the author name and the bubble together.
+        .show-msg-author-modal {
+            align-self: center;
+        }
+
+        converse-reactions .chat-msg__reactions {
+            justify-content: flex-end;
+        }
+
+        .chat-msg__reply-context {
+            align-self: flex-end;
+            max-width: 100%;
+        }
+
+        &.chat-msg--followup.chat-msg--with-avatar .chat-msg__content {
+            margin-inline-start: 0;
+            margin-inline-end: calc(40px + 0.5rem);
+            width: auto;
+        }
+    }
+
+    // The message menu sits inside the bubble, at its top-right corner. The
+    // action rail overlays the bubble (without taking clicks) so that it can
+    // be anchored to it, while the reply and reaction shortcuts sit just
+    // outside its left edge.
+    .chatbox .chat-msg:not(.chat-msg--action) converse-message-actions {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        pointer-events: none;
+    }
+
+    .chatbox .chat-msg:not(.chat-msg--action) .chat-msg__actions {
+        position: absolute;
+        top: 6px;
+        right: 10px;
+        // The rail ignores the pointer; the menu it opens still needs it.
+        .dropdown-menu {
+            pointer-events: auto;
+        }
+    }
+
+    .chatbox .chat-msg:not(.chat-msg--action) .chat-msg__quick-actions {
+        position: absolute;
+        top: 50%;
+        left: calc(100% + 4px);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        opacity: 0;
+        transform: translateY(-50%);
+        // Hidden shortcuts must not sit on top of the next message and swallow
+        // its clicks.
+        pointer-events: none;
+        transition: opacity 0.15s ease;
+    }
+
+    .chatbox .chat-msg:not(.chat-msg--action) converse-message-actions > converse-reaction-picker {
+        position: absolute;
+        inset: 0;
+    }
+
+    .chatbox .chat-msg:hover .chat-msg__quick-actions,
+    .chatbox .chat-msg:focus-within .chat-msg__quick-actions {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    // The menu toggle fades in with the row, so while transparent it must not
+    // take clicks.
+    .chatbox .chat-msg converse-message-actions .chat-msg__actions .dropdown-toggle {
+        pointer-events: none;
+    }
+    .chatbox .chat-msg:hover converse-message-actions .chat-msg__actions .dropdown-toggle,
+    .chatbox .chat-msg:focus-within converse-message-actions .chat-msg__actions .dropdown-toggle {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .chatbox .chat-msg .chat-msg__quick-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background-color: transparent;
+        color: var(--pink);
+        cursor: pointer;
+
+        converse-icon svg {
+            fill: var(--pink);
+        }
+        &:hover {
+            background-color: color-mix(in srgb, var(--pink) 12%, transparent);
+        }
+        &:focus-visible {
+            outline: 2px solid var(--pink);
+            outline-offset: 1px;
+        }
+    }
+
+    // The message menu: a grey circle with a pink caret instead of the
+    // hamburger. Only this dropdown gets `icon_classes`, so the other
+    // dropdowns keep their own icons.
+    .chatbox .chat-msg converse-message-actions .chat-msg__actions .dropdown-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background-color: color-mix(in srgb, var(--foreground-color) 9%, transparent);
+        color: var(--pink);
+
+        converse-icon svg {
+            fill: var(--pink);
+        }
+        &:hover {
+            background-color: color-mix(in srgb, var(--foreground-color) 16%, transparent);
+        }
+        &:focus-visible {
+            outline: 2px solid var(--pink);
+            outline-offset: 1px;
+        }
     }
 
     // The encrypted direct chat offered from a group participant is pink,
