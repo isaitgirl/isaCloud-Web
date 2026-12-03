@@ -1,5 +1,6 @@
 import mock from '../../../shared/tests/mock.js';
 import converse from '../../../../dist/converse.js';
+import { userEvent } from 'vitest/browser';
 
 const { stx, u } = converse.env;
 
@@ -530,6 +531,71 @@ describe('Search in the conversation list', function () {
             input.dispatchEvent(new Event('input', { bubbles: true }));
             expect(list.querySelector('.recent-list__filters')).not.toBeNull();
             expect(scopeChips(list)).toHaveLength(0);
+        }),
+    );
+
+    it(
+        'moves Tab from the field to the active scope chip, skipping the clear button',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 1);
+            const list = await getRecentList(_converse);
+            const input = typeSearch(list, 'juliet');
+            await u.waitUntil(() => scopeChips(list).length === 2);
+
+            const contacts = scope(list, 'Contacts');
+            const messages = scope(list, 'Messages');
+            // Roving tabindex: only the active chip is a tab stop, and the
+            // clear button sits after the field without taking a tab stop.
+            expect(contacts.getAttribute('tabindex')).toBe('0');
+            expect(messages.getAttribute('tabindex')).toBe('-1');
+            expect(list.querySelector('.recent-search__clear').getAttribute('tabindex')).toBe('-1');
+
+            input.focus();
+            await userEvent.keyboard('{Tab}');
+            await u.waitUntil(() => document.activeElement === contacts);
+            expect(contacts.getAttribute('aria-pressed')).toBe('true');
+        }),
+    );
+
+    it(
+        'switches scope with ArrowLeft/ArrowRight and keeps focus on the chip',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 1);
+            const list = await getRecentList(_converse);
+            const input = typeSearch(list, '');
+            await u.waitUntil(() => scopeChips(list).length === 2);
+
+            scope(list, 'Contacts').focus();
+            await userEvent.keyboard('{ArrowRight}');
+            await u.waitUntil(() => scope(list, 'Messages')?.getAttribute('aria-pressed') === 'true');
+            await u.waitUntil(() => document.activeElement === scope(list, 'Messages'));
+            expect(document.activeElement).not.toBe(input);
+            expect(scope(list, 'Contacts').getAttribute('aria-pressed')).toBe('false');
+            expect(scope(list, 'Messages').getAttribute('tabindex')).toBe('0');
+            expect(scope(list, 'Contacts').getAttribute('tabindex')).toBe('-1');
+
+            // ArrowLeft wraps back to the contacts scope, still focused there.
+            await userEvent.keyboard('{ArrowLeft}');
+            await u.waitUntil(() => scope(list, 'Contacts')?.getAttribute('aria-pressed') === 'true');
+            await u.waitUntil(() => document.activeElement === scope(list, 'Contacts'));
+
+            // Enter on the active chip is a normal button activation and
+            // returns the user to the field to type.
+            await userEvent.keyboard('{Enter}');
+            await u.waitUntil(() => document.activeElement === input);
+            expect(scope(list, 'Contacts').getAttribute('aria-pressed')).toBe('true');
+
+            // Shift+Tab from the active chip goes back to the field as well.
+            await userEvent.keyboard('{Tab}');
+            await u.waitUntil(() => document.activeElement === scope(list, 'Contacts'));
+            await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+            await u.waitUntil(() => document.activeElement === input);
+
+            // Space activates the chip too, as a native button would.
+            await userEvent.keyboard('{Tab}');
+            await u.waitUntil(() => document.activeElement === scope(list, 'Contacts'));
+            await userEvent.keyboard(' ');
+            await u.waitUntil(() => document.activeElement === input);
         }),
     );
 
