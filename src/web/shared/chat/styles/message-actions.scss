@@ -5,6 +5,12 @@ converse-message-actions {
 
     margin-inline-start: 0.5em;
 
+    // Shortcuts for reply and reaction, shown beside the bubble by themes that
+    // ask for them. Hidden here so that other themes keep their layout.
+    .chat-msg__quick-actions {
+        display: none;
+    }
+
     .chat-msg__actions {
         .dropdown-menu {
             min-width: 5rem;

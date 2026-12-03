@@ -64,6 +64,10 @@ class MessageActions extends CustomElement {
 
         const buttons = await this.getActionButtons();
         const items = buttons.map((b) => MessageActions.getActionsDropdownItem(b));
+        const quick_actions = MessageActions.getQuickActions(buttons);
+        // isaCloud asks for a caret on the message menu. Other themes keep the
+        // dropdown's default hamburger; only this call site sets the property.
+        const icon_classes = this.closest('.theme-isacloud, .theme-isacloud-dark') ? 'fa fa-caret-down' : 'fa fa-bars';
 
         /**
          * *Hook* which allows plugins to add extra content alongside the
@@ -84,10 +88,12 @@ class MessageActions extends CustomElement {
                 items.length
                     ? html`<converse-dropdown
                           class="chat-msg__actions btn-group dropstart"
+                          .icon_classes=${icon_classes}
                           .items=${items}
                       ></converse-dropdown>`
                     : ''
             }
+            ${quick_actions.length ? html`<div class="chat-msg__quick-actions">${quick_actions}</div>` : ''}
             ${extra_content}`;
         } else {
             return '';
@@ -105,6 +111,31 @@ class MessageActions extends CustomElement {
                 <converse-icon class="${o.icon_class}" size="1em"></converse-icon>&nbsp;${o.i18n_text}
             </button>
         `;
+    }
+
+    /**
+     * Shortcuts for the actions the mobile apps keep beside the bubble. They
+     * reuse the menu's buttons, so that availability and permissions (posting
+     * and reactions support) stay governed by the existing logic.
+     * @param {import('./types').MessageActionButton[]} buttons
+     * @returns {import('lit').TemplateResult[]}
+     */
+    static getQuickActions(buttons) {
+        return ['reply', 'reaction']
+            .map((name) => buttons.find((b) => b.name === name))
+            .filter(Boolean)
+            .map(
+                (action) =>
+                    html`<button
+                        type="button"
+                        class="chat-msg__quick-action chat-msg__quick-action--${action.name}"
+                        title="${action.i18n_text}"
+                        aria-label="${action.i18n_text}"
+                        @click=${action.handler}
+                    >
+                        <converse-icon class="${action.icon_class}" size="1em"></converse-icon>
+                    </button>`,
+            );
     }
 
     /** @param {MouseEvent} ev */
