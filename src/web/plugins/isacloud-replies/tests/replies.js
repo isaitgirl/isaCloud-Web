@@ -1,3 +1,4 @@
+import { userEvent } from 'vitest/browser';
 import mock from '../../../shared/tests/mock.js';
 import converse from '../../../../dist/converse.js';
 
@@ -759,6 +760,238 @@ describe('isaCloud replies (XEP-0461)', function () {
                 expect(attrs.body).not.toContain('https://upload.example.org/photo.jpg');
             }),
         );
+    });
+
+    describe('quote card inside the bubble', function () {
+        /**
+         * The reply card of the last message in `view`.
+         * @param {Element} view
+         * @returns {HTMLElement|undefined}
+         */
+        const lastCard = (view) => {
+            const cards = view.querySelectorAll('converse-reply-context .chat-msg__reply-context');
+            return /** @type {HTMLElement|undefined} */ (cards[cards.length - 1]);
+        };
+
+        /**
+         * The bubble that contains `card`.
+         * @param {HTMLElement} card
+         * @returns {HTMLElement|null}
+         */
+        const bubbleOf = (card) => /** @type {HTMLElement|null} */ (card.closest('.chat-msg__message'));
+
+        /**
+         * The toast body for the active locale of the build under test.
+         * @param {any} _converse
+         * @returns {string}
+         */
+        const unlinkedText = (_converse) =>
+            _converse.env.i18n.getLocale() === 'pt_BR'
+                ? 'Esta citação não está ligada à mensagem original'
+                : 'This quote is not linked to the original message';
+
+        it(
+            'puts a linked received reply inside the bubble and keeps the jump',
+            mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+                const { contact_jid, chat, view } = await openChat(_converse);
+                const original = await createOriginal(chat, { body: 'the original', message: 'the original' });
+                await u.waitUntil(() => view.querySelectorAll('.chat-msg__text').length === 1);
+
+                await _converse.handleMessageStanza(stx`
+                    <message xmlns="jabber:client" from="${contact_jid}" to="${_converse.jid}"
+                            type="chat" id="${u.getUniqueId()}">
+                        <body>the reply</body>
+                        <reply xmlns="${Strophe.NS.REPLY}" id="${original.get('msgid')}" to="${contact_jid}"/>
+                    </message>`);
+                await u.waitUntil(() => view.querySelectorAll('.chat-msg__text').length === 2);
+
+                const card = await u.waitUntil(() => lastCard(view));
+                expect(bubbleOf(card)).not.toBeNull();
+                expect(card.closest('.chat-msg--self')).toBeNull();
+                expect(card.querySelector('.chat-msg__reply-text').textContent.trim()).toBe('the original');
+                expect(card.querySelector('.chat-msg__reply-sender').textContent.trim()).toBeTruthy();
+                // A linked reply has no info button and is still a jump target.
+                expect(card.querySelector('.chat-msg__reply-info')).toBeNull();
+                expect(card.classList.contains('chat-msg__reply-context--unavailable')).toBe(false);
+                expect(card.classList.contains('chat-msg__reply-context--jumpable')).toBe(true);
+
+                const original_el = view.querySelector(`article[data-msgid="${original.get('msgid')}"]`);
+                expect(original_el).not.toBeNull();
+                card.click();
+                await u.waitUntil(() => original_el.classList.contains('chat-msg--highlighted'));
+            }),
+        );
+
+        it(
+            'puts a linked sent reply inside the self bubble, with a darker card',
+            mock.initConverse(
+                converse,
+                ['chatBoxesFetched'],
+                { ...SETTINGS, theme: 'isacloud', dark_theme: 'isacloud-dark' },
+                async function (_converse) {
+                    const { chat, view } = await openChat(_converse);
+                    const original = await createOriginal(chat, { body: 'the original', message: 'the original' });
+                    await chat.sendMessage({ body: 'the reply' }, { replying_to: original });
+                    await u.waitUntil(() => view.querySelectorAll('.chat-msg__text').length === 2);
+
+                    const card = await u.waitUntil(() => lastCard(view));
+                    const bubble = bubbleOf(card);
+                    expect(bubble?.classList.contains('chat-msg__message')).toBe(true);
+                    expect(card.closest('.chat-msg--self')).not.toBeNull();
+                    expect(card.querySelector('.chat-msg__reply-text').textContent.trim()).toBe('the original');
+                    expect(card.querySelector('.chat-msg__reply-info')).toBeNull();
+                    expect(getComputedStyle(bubble).backgroundColor).toBe('rgb(255, 217, 232)');
+                    expect(getComputedStyle(card).backgroundColor).not.toBe(getComputedStyle(bubble).backgroundColor);
+                    expect(getComputedStyle(card).backgroundColor).toBe('rgb(255, 196, 221)');
+                    // The card keeps the bubble's text colour readable on the darker shade.
+                    expect(getComputedStyle(card).color).toBe(getComputedStyle(bubble).color);
+                },
+            ),
+        );
+
+        it(
+            'shows the fallback quote on an unresolved reply, with the info button and no duplicate body',
+            mock.initConverse(
+                converse,
+                ['chatBoxesFetched'],
+                { ...SETTINGS, theme: 'isacloud', dark_theme: 'isacloud-dark' },
+                async function (_converse) {
+                    const { contact_jid, view } = await openChat(_converse);
+                    const toast = vi.spyOn(_converse.api.toast, 'show').mockImplementation(() => {});
+                    const body = '> Ana: oi\nTudo bem?';
+                    await _converse.handleMessageStanza(stx`
+                    <message xmlns="jabber:client" from="${contact_jid}" to="${_converse.jid}"
+                            type="chat" id="${u.getUniqueId()}">
+                        <body>${body}</body>
+                        <reply xmlns="${Strophe.NS.REPLY}" id="not-loaded-original" to="${contact_jid}"/>
+                        <fallback xmlns="${Strophe.NS.FALLBACK}" for="${Strophe.NS.REPLY}"><body start="0" end="10"/></fallback>
+                    </message>`);
+                    await u.waitUntil(() => view.querySelectorAll('.chat-msg__text').length === 1);
+
+                    const reply = view.model.messages.last();
+                    const card = await u.waitUntil(() => lastCard(view));
+                    expect(bubbleOf(card)).not.toBeNull();
+                    expect(card.querySelector('.chat-msg__reply-text').textContent.trim()).toBe('Ana: oi');
+                    expect(card.classList.contains('chat-msg__reply-context--unavailable')).toBe(true);
+                    expect(card.classList.contains('chat-msg__reply-context--unlinked')).toBe(true);
+
+                    const info = card.querySelector('.chat-msg__reply-info');
+                    expect(info).not.toBeNull();
+                    expect(info.getAttribute('title')).toBe(unlinkedText(_converse));
+                    expect(info.getAttribute('aria-label')).toBe(unlinkedText(_converse));
+
+                    // Hovering reveals the action rail, but the menu now heads that
+                    // rail outside the bubble and must not cover the info button.
+                    await userEvent.hover(card.closest('.chat-msg'));
+                    const info_rect = info.getBoundingClientRect();
+                    const card_rect = card.getBoundingClientRect();
+                    // Far right of the card, at its top corner, clear of the text.
+                    expect(card_rect.right - info_rect.right).toBeLessThanOrEqual(10);
+                    expect(info_rect.top).toBeLessThanOrEqual(card_rect.top + 10);
+                    const hit = document.elementFromPoint(
+                        info_rect.left + info_rect.width / 2,
+                        info_rect.top + info_rect.height / 2,
+                    );
+                    expect(hit === info || info.contains(hit)).toBe(true);
+
+                    // The card shows the quote, so the body must not repeat it...
+                    const text_el = view.querySelector('.chat-msg__text');
+                    expect(text_el.textContent.trim()).toBe('Tudo bem?');
+                    expect(text_el.textContent).not.toContain('Ana: oi');
+                    // ...while the search/copy path still keeps the fallback.
+                    expect(reply.getMessageText()).toBe(body);
+
+                    info.click();
+                    await u.waitUntil(() => toast.mock.calls.length === 1);
+                    expect(toast).toHaveBeenCalledWith('isacloud-reply-unlinked', {
+                        type: 'info',
+                        body: unlinkedText(_converse),
+                    });
+                },
+            ),
+        );
+
+        it(
+            'turns a leading > quote with no reply id into an unlinked citation',
+            mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+                const { contact_jid, view } = await openChat(_converse);
+                await _converse.handleMessageStanza(stx`
+                    <message xmlns="jabber:client" from="${contact_jid}" to="${_converse.jid}"
+                            type="chat" id="${u.getUniqueId()}">
+                        <body>&gt; Ana: oi\nTudo bem?</body>
+                    </message>`);
+                await u.waitUntil(() => view.querySelectorAll('.chat-msg__text').length === 1);
+
+                const reply = view.model.messages.last();
+                expect(reply.get('reply_to_id')).toBeUndefined();
+                const card = await u.waitUntil(() => lastCard(view));
+                expect(bubbleOf(card)).not.toBeNull();
+                expect(card.querySelector('.chat-msg__reply-text').textContent.trim()).toBe('Ana: oi');
+                expect(card.querySelector('.chat-msg__reply-info')).not.toBeNull();
+                expect(card.classList.contains('chat-msg__reply-context--citation')).toBe(true);
+                expect(card.classList.contains('chat-msg__reply-context--unlinked')).toBe(true);
+                // A bare citation has nowhere to jump.
+                expect(card.classList.contains('chat-msg__reply-context--jumpable')).toBe(false);
+
+                const text_el = view.querySelector('.chat-msg__text');
+                expect(text_el.textContent.trim()).toBe('Tudo bem?');
+                expect(text_el.textContent).not.toContain('Ana: oi');
+                expect(reply.getMessageText()).toBe('> Ana: oi\nTudo bem?');
+            }),
+        );
+
+        [
+            ['isacloud', 'rgb(240, 240, 240)', 'rgb(228, 228, 228)', 'rgb(23, 128, 173)'],
+            ['isacloud-dark', 'rgb(57, 67, 77)', 'rgb(47, 58, 68)', 'rgb(79, 179, 224)'],
+        ].forEach(([theme, bubble_bg, card_bg, bar]) => {
+            it(
+                `styles the card with a darker shade of each bubble in ${theme}`,
+                mock.initConverse(
+                    converse,
+                    ['chatBoxesFetched'],
+                    { ...SETTINGS, theme, dark_theme: theme },
+                    async function (_converse) {
+                        const { contact_jid, chat, view } = await openChat(_converse);
+                        const original = await createOriginal(chat, { body: 'the original', message: 'the original' });
+                        await chat.sendMessage({ body: 'the reply' }, { replying_to: original });
+                        await _converse.handleMessageStanza(stx`
+                            <message xmlns="jabber:client" from="${contact_jid}" to="${_converse.jid}"
+                                    type="chat" id="${u.getUniqueId()}">
+                                <body>the other reply</body>
+                                <reply xmlns="${Strophe.NS.REPLY}" id="${original.get('msgid')}" to="${contact_jid}"/>
+                            </message>`);
+                        await u.waitUntil(() => view.querySelectorAll('.chat-msg__text').length === 3);
+
+                        const self_card = await u.waitUntil(() =>
+                            view.querySelector('.chat-msg--self .chat-msg__reply-context'),
+                        );
+                        const self_bubble = bubbleOf(self_card);
+                        expect(getComputedStyle(self_bubble).backgroundColor).toBe('rgb(255, 217, 232)');
+                        expect(getComputedStyle(self_card).backgroundColor).toBe('rgb(255, 196, 221)');
+                        expect(getComputedStyle(self_card).color).toBe(getComputedStyle(self_bubble).color);
+                        // The bar is dark pink on the sent bubble, and the reply
+                        // icon is gone in the isaCloud themes.
+                        expect(getComputedStyle(self_card).borderLeftColor).toBe('rgb(214, 0, 92)');
+                        expect(getComputedStyle(self_card.querySelector('.fa-reply')).display).toBe('none');
+                        expect(getComputedStyle(self_card).whiteSpace).toBe('normal');
+
+                        const received_card = await u.waitUntil(() =>
+                            view.querySelector('.chat-msg:not(.chat-msg--self) .chat-msg__reply-context'),
+                        );
+                        const received_bubble = bubbleOf(received_card);
+                        expect(getComputedStyle(received_bubble).backgroundColor).toBe(bubble_bg);
+                        expect(getComputedStyle(received_card).backgroundColor).toBe(card_bg);
+                        expect(getComputedStyle(received_card).backgroundColor).not.toBe(
+                            getComputedStyle(received_bubble).backgroundColor,
+                        );
+                        expect(getComputedStyle(received_card).color).toBe(getComputedStyle(received_bubble).color);
+                        expect(getComputedStyle(received_card).borderLeftColor).toBe(bar);
+                        // The card is inside the bubble, not beside it.
+                        expect(bubbleOf(received_card)).not.toBeNull();
+                    },
+                ),
+            );
+        });
     });
 
     describe('wiring', function () {

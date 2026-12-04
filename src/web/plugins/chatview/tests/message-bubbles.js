@@ -92,9 +92,14 @@ describe('isaCloud message bubbles', function () {
 
                 const menu = own_article.querySelector('.chat-msg__actions');
                 expect(own_bubble.contains(menu)).toBeTrue();
+                // The menu toggle heads the action rail, rather than sitting in
+                // the bubble's corner, and comes before reply and reaction.
+                const menu_rail = own_article.querySelector('.chat-msg__quick-actions');
+                expect(menu_rail.firstElementChild).toBe(menu);
                 const menu_rect = menu.getBoundingClientRect();
-                expect(menu_rect.top).toBeGreaterThanOrEqual(bubble_rect.top);
-                expect(menu_rect.right).toBeLessThanOrEqual(bubble_rect.right);
+                expect(menu_rect.right).toBeLessThanOrEqual(bubble_rect.left);
+                const reply_rect = own_article.querySelector('.chat-msg__quick-action--reply').getBoundingClientRect();
+                expect(menu_rect.bottom).toBeLessThanOrEqual(reply_rect.top);
 
                 // A sent message keeps the shortcuts to the left of the bubble.
                 const quick_rect = own_article.querySelector('.chat-msg__quick-actions').getBoundingClientRect();
@@ -120,14 +125,14 @@ describe('isaCloud message bubbles', function () {
                 const short_bubble_rect = own_articles[1].querySelector('.chat-msg__message').getBoundingClientRect();
                 expect(short_bubble_rect.width).toBeLessThan(bubble_rect.width);
 
-                // Consecutive short own bubbles leave 1 to 2px of background
-                // between them (one pixel of padding above and below each), and
-                // the action rail does not stretch their rows.
+                // Consecutive short own bubbles keep the 2px of row padding
+                // between them plus the 8px follow-up margin, and the action
+                // rail does not stretch their rows.
                 const first_rect = own_articles[1].querySelector('.chat-msg__message').getBoundingClientRect();
                 const second_rect = own_articles[2].querySelector('.chat-msg__message').getBoundingClientRect();
                 const gap = second_rect.top - first_rect.bottom;
-                expect(gap).toBeGreaterThanOrEqual(1);
-                expect(gap).toBeLessThanOrEqual(2);
+                expect(gap).toBeGreaterThanOrEqual(9);
+                expect(gap).toBeLessThanOrEqual(11);
 
                 // The menu toggle is a grey circle with a pink caret, while the
                 // other dropdowns keep the hamburger.
@@ -173,6 +178,38 @@ describe('isaCloud message bubbles', function () {
                 const picker = await u.waitUntil(() => own_article.querySelector('converse-reaction-picker'));
                 await u.waitUntil(() => picker.opened);
                 expect(picker.model).toBe(own_model);
+            },
+        ),
+    );
+
+    it(
+        'keeps the message menu on action messages, which have no bubble rail',
+        mock.initConverse(
+            converse,
+            ['chatBoxesFetched'],
+            { theme: 'isacloud', dark_theme: 'isacloud-dark' },
+            async function (_converse) {
+                await mock.waitForRoster(_converse, 'current', 1);
+                const contact_jid = mock.cur_names[0].replace(/ /g, '.').toLowerCase() + '@montague.lit';
+                await mock.openChatBoxFor(_converse, contact_jid);
+                const view = _converse.chatboxviews.get(contact_jid);
+
+                await _converse.handleMessageStanza(
+                    stx`<message xmlns="jabber:client"
+                            from="${contact_jid}"
+                            to="${_converse.jid}"
+                            type="chat"
+                            id="action-menu-msg">
+                        <body>/me waves</body>
+                    </message>`,
+                );
+                await u.waitUntil(() => view.querySelector('.chat-msg--action .chat-msg__text'));
+
+                // The rail is only for bubbles: an action message keeps the
+                // menu inline, not inside the hidden shortcut container.
+                const actions = await u.waitUntil(() => view.querySelector('.chat-msg--action .chat-msg__actions'));
+                expect(actions.closest('.chat-msg__quick-actions')).toBeNull();
+                expect(actions.getBoundingClientRect().width).toBeGreaterThan(0);
             },
         ),
     );

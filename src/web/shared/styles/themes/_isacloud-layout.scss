@@ -55,10 +55,24 @@
         background-color: transparent;
     }
 
+    // A message that arrived in the clear in an OMEMO conversation is marked by
+    // the slashed padlock in its heading. These themes have no tinted row: the
+    // bubble is the only surface, so the warning must not paint one behind it.
+    // The extra `.chatbox` and the doubled `.chat-msg` outrank messages.scss,
+    // which is imported after the theme files.
+    .chatbox .chat-msg.chat-msg--unencrypted,
+    .chatbox .chat-msg.chat-msg--unencrypted:hover {
+        background-color: transparent;
+    }
+
     // A new participant starts a new block: more air between one person's last
-    // message and the next person's first. Follow-ups keep the tight gap.
+    // message and the next person's first. Follow-ups keep the tighter gap,
+    // widened here just enough to let consecutive bubbles breathe.
     .chatbox .chat-msg:not(.chat-msg--followup) {
         margin-block-start: 12px;
+    }
+    .chatbox .chat-msg--followup {
+        margin-block-start: 8px;
     }
 
     // A sticker has no bubble, but its actions are still anchored to it.
@@ -80,8 +94,7 @@
         }
 
         // Fits the text instead of filling the row, and stops short of the
-        // quick actions, so that a full-width line never runs into them. The
-        // message menu sits inside this box, at its top-right corner.
+        // quick actions, so that a full-width line never runs into them.
         .chat-msg__message {
             position: relative;
             flex: 0 1 auto;
@@ -94,12 +107,6 @@
             color: var(--msg-bubble-in-color);
         }
 
-        // Leave the menu its corner on every line, so text never runs beneath
-        // the circle.
-        .chat-msg__body--wrapper {
-            padding-inline-end: 28px;
-        }
-
         .chat-msg__bubble-time {
             display: block;
             align-self: stretch;
@@ -110,6 +117,110 @@
             font-variant-numeric: tabular-nums;
             opacity: 0.8;
             white-space: nowrap;
+        }
+
+        // The reply card sits inside the bubble, above the text: a darker
+        // shade of the bubble, with the bubble's own text colour and a
+        // contrasting bar. This overrides the generic card of messages.scss,
+        // which truncates the quote to one line and paints it with the
+        // highlight colour.
+        .chat-msg__reply-context {
+            position: relative;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.4em;
+            box-sizing: border-box;
+            width: 100%;
+            max-width: 100%;
+            margin: 0 0 6px;
+            padding: 5px 8px;
+            border: 0;
+            border-inline-start: 3px solid var(--msg-reply-in-bar);
+            border-radius: 6px;
+            background-color: var(--msg-reply-in-bg);
+            color: var(--msg-reply-in-color);
+            font-size: 0.85em;
+            line-height: 1.35;
+            cursor: default;
+            white-space: normal;
+            transition: none;
+
+            &:hover {
+                background-color: var(--msg-reply-in-bg);
+            }
+            &.chat-msg__reply-context--jumpable {
+                cursor: pointer;
+            }
+            // The isaCloud card is only the bar, the sender and the quote.
+            .fa-reply {
+                display: none;
+            }
+            .chat-msg__reply-sender {
+                flex-shrink: 0;
+                color: inherit;
+                font-weight: 600;
+            }
+            .chat-msg__reply-text {
+                min-width: 0;
+                color: inherit;
+                opacity: 1;
+                white-space: normal;
+                overflow-wrap: anywhere;
+                text-overflow: clip;
+            }
+            // An unavailable original keeps the card calm, without the greyed
+            // italic text of the generic theme.
+            &.chat-msg__reply-context--unavailable {
+                opacity: 1;
+                font-style: normal;
+            }
+            // The info button of a citation sits at the card's top-right
+            // corner, now that the message menu moved to the action rail. The
+            // extra inline padding keeps the quote from running under it.
+            &.chat-msg__reply-context--unlinked {
+                padding-inline-end: 30px;
+            }
+            .chat-msg__reply-info {
+                position: absolute;
+                top: 3px;
+                inset-inline-end: 4px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 20px;
+                height: 20px;
+                padding: 0;
+                border: 0;
+                border-radius: 50%;
+                background-color: transparent;
+                // Grey, so the hint reads as metadata and not as part of the
+                // quote, whose text keeps the bubble's foreground colour.
+                color: var(--subdued-color, #6c757d);
+                cursor: pointer;
+                opacity: 0.75;
+
+                &:hover {
+                    background-color: color-mix(in srgb, currentColor 12%, transparent);
+                    opacity: 1;
+                }
+                &:focus-visible {
+                    outline: 2px solid currentColor;
+                    outline-offset: 1px;
+                }
+                converse-icon svg {
+                    fill: currentColor;
+                }
+            }
+        }
+
+        &.chat-msg--self .chat-msg__reply-context {
+            border-inline-start-color: var(--msg-reply-out-bar);
+            background-color: var(--msg-reply-out-bg);
+            color: var(--msg-reply-out-color);
+
+            &:hover {
+                background-color: var(--msg-reply-out-bg);
+            }
         }
 
         &.chat-msg--self .chat-msg__message {
@@ -194,10 +305,11 @@
         }
     }
 
-    // The message menu sits inside the bubble, at its top-right corner. The
-    // action rail overlays the bubble (without taking clicks) so that it can
-    // be anchored to it, while the reply and reaction shortcuts sit just
-    // outside its left edge.
+    // The message menu belongs to the action rail, above the reply and
+    // reaction shortcuts, so the bubble's corner stays free for the quote
+    // card's info button. The rail overlays the bubble (without taking
+    // clicks) so that it can be anchored to it while the shortcuts sit just
+    // outside its edge.
     .chatbox .chat-msg:not(.chat-msg--action) converse-message-actions {
         position: absolute;
         inset: 0;
@@ -205,11 +317,14 @@
         pointer-events: none;
     }
 
-    .chatbox .chat-msg:not(.chat-msg--action) .chat-msg__actions {
-        position: absolute;
-        top: 6px;
-        right: 10px;
-        // The rail ignores the pointer; the menu it opens still needs it.
+    .chatbox .chat-msg:not(.chat-msg--action) .chat-msg__quick-actions .chat-msg__actions {
+        // A flex item like the shortcut buttons, not an overlay: the rail's
+        // column places it first.
+        position: static;
+        display: inline-flex;
+
+        // The menu it opens is fixed by the popper, so it stays clickable
+        // even though the rail ignores the pointer while hidden.
         .dropdown-menu {
             pointer-events: auto;
         }

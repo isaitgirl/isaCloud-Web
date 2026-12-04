@@ -14,7 +14,7 @@ const PT_BR = {
     'Ctrl/Cmd + K for a new conversation or search': 'Ctrl/Cmd + K para nova conversa ou buscar',
     'Clear search': 'Limpar busca',
     'Search scopes': 'Onde buscar',
-    'Conversations': 'Conversas',
+    'Contacts': 'Contatos',
     'Messages': 'Mensagens',
     'Search results': 'Resultados da busca',
     'Message results': 'Resultados em mensagens',

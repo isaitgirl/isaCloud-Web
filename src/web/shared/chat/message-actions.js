@@ -67,7 +67,11 @@ class MessageActions extends CustomElement {
         const quick_actions = MessageActions.getQuickActions(buttons);
         // isaCloud asks for a caret on the message menu. Other themes keep the
         // dropdown's default hamburger; only this call site sets the property.
-        const icon_classes = this.closest('.theme-isacloud, .theme-isacloud-dark') ? 'fa fa-caret-down' : 'fa fa-bars';
+        const is_isacloud = !!this.closest('.theme-isacloud, .theme-isacloud-dark');
+        // Action messages have no bubble and keep their actions inline, so the
+        // rail only applies to real message bubbles.
+        const is_action = this.model.isMeCommand() || this.model.isRetracted();
+        const icon_classes = is_isacloud ? 'fa fa-caret-down' : 'fa fa-bars';
 
         /**
          * *Hook* which allows plugins to add extra content alongside the
@@ -84,15 +88,21 @@ class MessageActions extends CustomElement {
         const extra_content = await api.hook('getMessageActionContent', this, html``);
 
         if (items.length || extra_content) {
-            return html` ${
-                items.length
-                    ? html`<converse-dropdown
-                          class="chat-msg__actions btn-group dropstart"
-                          .icon_classes=${icon_classes}
-                          .items=${items}
-                      ></converse-dropdown>`
-                    : ''
+            const tpl_dropdown = items.length
+                ? html`<converse-dropdown
+                      class="chat-msg__actions btn-group dropstart"
+                      .icon_classes=${icon_classes}
+                      .items=${items}
+                  ></converse-dropdown>`
+                : '';
+            if (is_isacloud && !is_action) {
+                // isaCloud groups the menu toggle with the reply and reaction
+                // shortcuts, at the top of that rail, so it no longer sits in
+                // the bubble's corner and leaves it free for other controls.
+                return html`<div class="chat-msg__quick-actions">${tpl_dropdown}${quick_actions}</div>
+                    ${extra_content}`;
             }
+            return html` ${tpl_dropdown}
             ${quick_actions.length ? html`<div class="chat-msg__quick-actions">${quick_actions}</div>` : ''}
             ${extra_content}`;
         } else {

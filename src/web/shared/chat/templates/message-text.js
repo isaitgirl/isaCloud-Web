@@ -1,5 +1,6 @@
 import { api } from '@converse/headless';
 import { __ } from 'i18n/index.js';
+import { getReplyQuote } from 'shared/chat/reply-quote.js';
 import { html } from 'lit';
 
 /**
@@ -54,7 +55,10 @@ export default (el, tpl_time = '') => {
     const spoiler_classes = el.model.get('is_spoiler')
         ? `spoiler ${el.model.get('is_spoiler_visible') ? '' : 'hidden'}`
         : '';
-    const text = el.model.getMessageText();
+    // isaCloud: the reply card already shows the quote, so the body must not
+    // repeat it, even when the original can't be resolved.
+    const quote = getReplyQuote(el.model, el.model_with_messages);
+    const text = quote.visible_text;
     const show_oob = el.model.get('oob_url') && text !== el.model.get('oob_url');
     const render_media = api.settings.get('render_media');
 
@@ -70,6 +74,7 @@ export default (el, tpl_time = '') => {
                 hide_url_previews=${el.model.get('hide_url_previews')}
                 ?is_me_message=${el.model.isMeCommand()}
                 text="${text}"
+                text_offset="${quote.text_offset}"
             ></converse-chat-message-body>
             ${el.model.get('received') && !el.model.isMeCommand() && !is_groupchat_message ? tplCheckmark() : ''}
             ${el.model.get('edited') ? tplEditedIcon(el) : ''} ${tpl_time}

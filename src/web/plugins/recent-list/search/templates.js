@@ -85,7 +85,7 @@ export function tplSearch(el) {
             active
                 ? html`<div class="recent-search__scopes" role="group" aria-label="${t('Search scopes')}">
                       ${[
-                          ['contacts', t('Conversations')],
+                          ['contacts', t('Contacts')],
                           ['messages', t('Messages')],
                       ].map(
                           ([id, label]) =>
