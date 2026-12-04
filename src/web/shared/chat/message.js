@@ -319,6 +319,15 @@ export default class Message extends ObservableElement {
         return this.model.occupant?.get('role');
     }
 
+    /**
+     * A message that arrived in the clear while this conversation's encryption
+     * is switched on. The same check drives the row class and the slashed
+     * padlock in the heading.
+     */
+    isUnencryptedWarning() {
+        return !!this.model.chatbox?.get('omemo_active') && !this.model.get('is_encrypted');
+    }
+
     getExtraMessageClasses() {
         const is_action = this.model.isMeCommand() || this.model.isRetracted();
         const extra_classes = [
@@ -344,7 +353,7 @@ export default class Message extends ObservableElement {
         // was not. `omemo_active` is enough on its own to test — it is forced
         // back to false whenever `omemo_supported` goes away — so a chat that
         // cannot be encrypted never marks anything.
-        if (this.model.chatbox?.get('omemo_active') && !this.model.get('is_encrypted')) {
+        if (this.isUnencryptedWarning()) {
             extra_classes.push('chat-msg--unencrypted');
         }
 

@@ -52,6 +52,16 @@
     --msg-bubble-in-bg: #f0f0f0;
     --msg-bubble-in-color: #1a1c1e;
 
+    // Quote cards inside the bubble: a slightly darker shade of it, with the
+    // bubble's own text colour and a contrasting bar. Used by
+    // _isacloud-layout.scss.
+    --msg-reply-out-bg: #ffc4dd;
+    --msg-reply-out-color: var(--msg-bubble-out-color);
+    --msg-reply-out-bar: #d6005c;
+    --msg-reply-in-bg: #e4e4e4;
+    --msg-reply-in-color: var(--msg-bubble-in-color);
+    --msg-reply-in-bar: var(--blue);
+
     // Base variables
     // --------------
     --foreground-color: var(--ink);
@@ -206,6 +216,16 @@
     --msg-bubble-out-color: #5c0024;
     --msg-bubble-in-bg: #39434d;
     --msg-bubble-in-color: #eef2f5;
+
+    // Quote cards inside the bubble: a slightly darker shade of it, with the
+    // bubble's own text colour and a contrasting bar. Used by
+    // _isacloud-layout.scss.
+    --msg-reply-out-bg: #ffc4dd;
+    --msg-reply-out-color: var(--msg-bubble-out-color);
+    --msg-reply-out-bar: #d6005c;
+    --msg-reply-in-bg: #2f3a44;
+    --msg-reply-in-color: var(--msg-bubble-in-color);
+    --msg-reply-in-bar: var(--blue);
 
     // Base variables
     // --------------

@@ -3,6 +3,7 @@ import { converse } from '@converse/headless';
 import { shouldRenderMediaFromURL } from '../../../utils/url.js';
 import { getAuthorStyle } from '../../../utils/color.js';
 import { getHats } from '../utils.js';
+import { getReplyQuote } from '../reply-quote.js';
 import { __ } from 'i18n';
 import 'shared/avatar/avatar.js';
 import 'shared/chat/unfurl.js';
@@ -40,6 +41,8 @@ export default (el) => {
         ? html`<converse-time timestamp="${display_time}" class="chat-msg__time"></converse-time>`
         : '';
     const should_show_header = !is_action && !is_followup;
+    const is_unencrypted_warning = el.isUnencryptedWarning();
+    const reply_quote = getReplyQuote(el.model, el.model_with_messages);
 
     // The isaCloud themes put the time inside the bubble, in HH:MM, and the
     // message menu in its top-right corner. Other themes keep the relative
@@ -55,6 +58,12 @@ export default (el) => {
     // two different positions depending on whether the message has a bubble.
     const tpl_message_actions = () =>
         html`<converse-message-actions .model=${el.model} ?is_retracted=${is_retracted}></converse-message-actions>`;
+    const tpl_reply_context = reply_quote.has_quote
+        ? html`<converse-reply-context
+              .model=${el.model}
+              .model_with_messages=${el.model_with_messages}
+          ></converse-reply-context>`
+        : '';
     const should_show_avatar = el.shouldShowAvatar() && should_show_header;
 
     // The model to use for the avatar.
@@ -137,25 +146,30 @@ export default (el) => {
                               }
                               ${
                                   el.model.get('is_encrypted')
-                                      ? html`<converse-icon
-                                            class="fa fa-lock"
-                                            size="1.1em"
-                                            aria-label="${__('Encrypted message')}"
-                                            role="img"
-                                        ></converse-icon>`
-                                      : ''
+                                      ? html`<span class="chat-msg__lock"
+                                            ><converse-icon
+                                                class="fa fa-lock"
+                                                size="1.1em"
+                                                aria-label="${__('Encrypted message')}"
+                                                role="img"
+                                            ></converse-icon
+                                        ></span>`
+                                      : is_unencrypted_warning
+                                        ? html`<span class="chat-msg__lock chat-msg__lock--unencrypted"
+                                              ><converse-icon
+                                                  class="fa fa-lock"
+                                                  size="1.1em"
+                                                  title="${__('Unencrypted message')}"
+                                                  aria-label="${__('Unencrypted message')}"
+                                                  role="img"
+                                              ></converse-icon
+                                          ></span>`
+                                        : ''
                               }
                           </span>`
                         : ''
                 }
-                ${
-                    el.model.get('reply_to_id')
-                        ? html`<converse-reply-context
-                              .model=${el.model}
-                              .model_with_messages=${el.model_with_messages}
-                          ></converse-reply-context>`
-                        : ''
-                }
+                ${is_action ? tpl_reply_context : ''}
 
                 <div
                     class="chat-msg__body chat-msg__body--${el.model.get('message_type')} ${
@@ -164,6 +178,7 @@ export default (el) => {
                     style="position: relative;"
                 >
                     <div class="chat-msg__message">
+                        ${is_action ? '' : tpl_reply_context}
                         ${
                             is_me_message
                                 ? html`<span class="chat-msg__author" style="${author_style}">**${username}</span>`

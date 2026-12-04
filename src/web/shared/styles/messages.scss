@@ -305,6 +305,31 @@
                         fill: var(--secondary-color);
                     }
                 }
+                .chat-msg__lock {
+                    position: relative;
+                    display: inline-flex;
+                    align-items: center;
+                    vertical-align: middle;
+                }
+                .chat-msg__lock--unencrypted converse-icon svg {
+                    fill: var(--subdued-color, #6c757d);
+                }
+                // The padlock of a message that arrived in the clear in an
+                // encrypted conversation: the same lock, crossed out. The stroke
+                // is a CSS line, so the icon set needs no extra glyph, and it
+                // takes the padlock's own colour.
+                .chat-msg__lock--unencrypted::after {
+                    content: '';
+                    position: absolute;
+                    top: 50%;
+                    left: -1px;
+                    right: -1px;
+                    height: 2px;
+                    border-radius: 1px;
+                    background-color: var(--subdued-color, #6c757d);
+                    transform: translateY(-50%) rotate(-45deg);
+                    pointer-events: none;
+                }
             }
             &.chat-msg--action {
                 // Inline flow, so that the author, the text and the trailing

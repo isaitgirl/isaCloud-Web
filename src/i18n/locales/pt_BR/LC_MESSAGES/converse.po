@@ -1516,6 +1516,9 @@ msgstr "Novas mensagens"
 msgid "This message has been edited"
 msgstr "Esta mensagem foi editada"
 
+msgid "This quote is not linked to the original message"
+msgstr "Esta citação não está ligada à mensagem original"
+
 #. *
 #. * @param {import('../message').default} el
 #.
@@ -3538,6 +3541,9 @@ msgstr "Arquivo"
 
 msgid "Encrypted message"
 msgstr "Mensagem criptografada"
+
+msgid "Unencrypted message"
+msgstr "Mensagem não criptografada"
 
 msgid "Remove from list"
 msgstr "Remover da lista"

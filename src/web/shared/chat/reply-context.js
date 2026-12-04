@@ -5,8 +5,15 @@
  */
 import { api } from '@converse/headless';
 import { CustomElement } from 'shared/components/element.js';
+import { getReplyQuote } from 'shared/chat/reply-quote.js';
 import { html, nothing } from 'lit';
 import { __ } from 'i18n';
+
+/**
+ * The name of the toast shown when the info button of an unlinked quote is
+ * pressed. Shared with the specs.
+ */
+export const UNLINKED_TOAST_NAME = 'isacloud-reply-unlinked';
 
 /**
  * A custom element that displays the context of the message being replied to.
@@ -52,44 +59,64 @@ class ReplyContext extends CustomElement {
         }
     }
 
+    /**
+     * Explains that the citation is not linked to the original message.
+     * @param {MouseEvent} ev
+     */
+    showUnlinkedHint(ev) {
+        ev?.preventDefault();
+        ev?.stopPropagation();
+        api.toast?.show(UNLINKED_TOAST_NAME, {
+            type: 'info',
+            body: __('This quote is not linked to the original message'),
+        });
+    }
+
     render() {
         // Don't render if message is retracted
         if (this.model.isRetracted()) {
             return nothing;
         }
 
-        const reply_to_id = this.model.get('reply_to_id');
-        if (!reply_to_id) return nothing;
+        const quote = getReplyQuote(this.model, this.model_with_messages);
+        if (!quote.has_quote) return nothing;
 
-        const replied_message = this.getRepliedMessage();
-        if (!replied_message) {
-            // If the replied message is not found, show a generic reference
-            return html`
-                <div
-                    class="chat-msg__reply-context chat-msg__reply-context--unavailable"
-                    @click=${/** @param {MouseEvent} ev */ (ev) => this.scrollToRepliedMessage(ev)}
-                >
-                    <converse-icon class="fa fa-reply" size="0.9em"></converse-icon>
-                    <span class="chat-msg__reply-text">${__('Replying to a message')}</span>
-                </div>
-            `;
-        }
+        const i18n_unlinked = __('This quote is not linked to the original message');
+        const text = quote.text || (quote.linked ? __('(empty message)') : __('Replying to a message'));
 
-        const sender = replied_message.getDisplayName();
-        // isaCloud: quote a media marker instead of the upload URL, and cut at
-        // 80 code points (XEP-0426) rather than UTF-16 units.
-        const body = replied_message.getReplyQuoteText?.() ?? replied_message.getMessageText();
-        const chars = [...(body ?? '')];
-        const truncated_body = chars.length > 80 ? chars.slice(0, 80).join('') + '...' : body;
+        const classes = [
+            'chat-msg__reply-context',
+            quote.linked ? '' : 'chat-msg__reply-context--unlinked',
+            quote.unavailable ? 'chat-msg__reply-context--unavailable' : '',
+            quote.citation ? 'chat-msg__reply-context--citation' : '',
+            quote.can_jump ? 'chat-msg__reply-context--jumpable' : '',
+        ]
+            .filter((c) => c)
+            .join(' ');
 
         return html`
             <div
-                class="chat-msg__reply-context"
-                @click=${/** @param {MouseEvent} ev */ (ev) => this.scrollToRepliedMessage(ev)}
+                class="${classes}"
+                @click=${
+                    quote.can_jump ? /** @param {MouseEvent} ev */ (ev) => this.scrollToRepliedMessage(ev) : undefined
+                }
             >
                 <converse-icon class="fa fa-reply" size="0.9em"></converse-icon>
-                <span class="chat-msg__reply-sender">${sender}</span>
-                <span class="chat-msg__reply-text">${truncated_body || __('(empty message)')}</span>
+                ${quote.sender ? html`<span class="chat-msg__reply-sender">${quote.sender}</span>` : ''}
+                <span class="chat-msg__reply-text">${text}</span>
+                ${
+                    quote.show_info
+                        ? html`<button
+                              type="button"
+                              class="chat-msg__reply-info"
+                              title="${i18n_unlinked}"
+                              aria-label="${i18n_unlinked}"
+                              @click=${/** @param {MouseEvent} ev */ (ev) => this.showUnlinkedHint(ev)}
+                          >
+                              <converse-icon class="fa fa-info-circle" size="1em"></converse-icon>
+                          </button>`
+                        : ''
+                }
             </div>
         `;
     }

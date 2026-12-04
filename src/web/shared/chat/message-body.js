@@ -15,6 +15,7 @@ class MessageBody extends CustomElement {
             is_me_message: { type: Boolean },
             model: { type: Object },
             text: { type: String },
+            text_offset: { type: Number },
         };
     }
 
@@ -22,6 +23,7 @@ class MessageBody extends CustomElement {
         super();
         this.text = null;
         this.model = null;
+        this.text_offset = undefined;
         this.hide_url_previews = null;
     }
 
@@ -49,7 +51,7 @@ class MessageBody extends CustomElement {
         // isaCloud: the reply fallback (XEP-0461) is not displayed, but the media
         // and mention offsets are counted on the raw text. Shifting them by the
         // stripped prefix keeps a URL in the quote from swallowing the message.
-        const offset = this.model.getReplyFallbackOffset?.() ?? 0;
+        const offset = this.text_offset ?? this.model.getReplyFallbackOffset?.() ?? 0;
         /** @type {{ [key: string]: any }} */
         const options = {
             media_urls: this.model.get('media_urls'),
