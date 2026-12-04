@@ -1,12 +1,27 @@
 # Novidades do isaCloud Web 💬💜
 
-Versão atual: **v15-51** · atualizada em **03/12/2026**
+Versão atual: **v15-52** · atualizada em **04/12/2026**
 
 O isaCloud Web é o chat da comunidade isaCloud: conversa boa, segurança de
 verdade e um cantinho com a nossa cara. Aqui está tudo o que já chegou em
 <https://chat.isacloud.cc>, release por release.
 
 ## 📅 Todas as releases
+
+### v15-52 — 04/12/2026
+
+- 💬 **Citação dentro da mensagem:** ao responder, a mensagem citada aparece dentro do balão,
+  com o nome de quem escreveu. Um clique leva à mensagem original. Quando a citação não está
+  ligada à original, um **i** no canto explica isso e o texto citado não aparece repetido.
+- 🎛️ **Menu ao lado e conversa mais espaçada:** o menu de ações foi para junto dos atalhos de
+  responder e reagir, e as mensagens seguidas da mesma pessoa ganharam um respiro maior.
+- 🔒 **Aviso de mensagem sem criptografia:** mensagens que chegam sem criptografia numa conversa
+  protegida aparecem com um cadeado riscado no cabeçalho.
+- ⌨️ **Atalhos de teclado:** **Alt+Shift+C** leva ao campo de mensagem, **Alt+Shift+L** alterna
+  Contatos e Conversas e **Esc** volta de Contatos para as conversas recentes. Em
+  Configurações → Sobre, **Ver atalhos do teclado** mostra a lista completa.
+- 🔎 **Contatos e Mensagens:** o chip de busca por nomes voltou a se chamar **Contatos**, para
+  combinar com **Mensagens**.
 
 ### v15-51 — 03/12/2026
 

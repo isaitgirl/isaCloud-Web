@@ -1,6 +1,32 @@
 {
   "releases": [
     {
+      "version": "v15-52",
+      "date": "04/12/2026",
+      "items": [
+        {
+          "title": "💬 Citação dentro da mensagem",
+          "text": "ao responder, a mensagem citada aparece dentro do balão, com o nome de quem escreveu. Um clique leva à mensagem original. Quando a citação não está ligada à original, um **i** no canto explica isso e o texto citado não aparece repetido."
+        },
+        {
+          "title": "🎛️ Menu ao lado e conversa mais espaçada",
+          "text": "o menu de ações foi para junto dos atalhos de responder e reagir, e as mensagens seguidas da mesma pessoa ganharam um respiro maior."
+        },
+        {
+          "title": "🔒 Aviso de mensagem sem criptografia",
+          "text": "mensagens que chegam sem criptografia numa conversa protegida aparecem com um cadeado riscado no cabeçalho."
+        },
+        {
+          "title": "⌨️ Atalhos de teclado",
+          "text": "**Alt+Shift+C** leva ao campo de mensagem, **Alt+Shift+L** alterna Contatos e Conversas e **Esc** volta de Contatos para as conversas recentes. Em Configurações → Sobre, **Ver atalhos do teclado** mostra a lista completa."
+        },
+        {
+          "title": "🔎 Contatos e Mensagens",
+          "text": "o chip de busca por nomes voltou a se chamar **Contatos**, para combinar com **Mensagens**."
+        }
+      ]
+    },
+    {
       "version": "v15-51",
       "date": "03/12/2026",
       "items": [

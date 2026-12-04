@@ -1,9 +1,9 @@
 # Release atual do isaCloud Web
 
-- **Versão:** `v15-51`
-- **Publicada em:** 2026-12-03
-- **Commit publicado:** `7863915e3`
-- **Próximo build:** `52`
+- **Versão:** `v15-52`
+- **Publicada em:** 2026-12-04
+- **Commit publicado:** `dedcdaf9f`
+- **Próximo build:** `53`
 
 O formato é `v15-<build>`. O build começa em **0** no primeiro commit do fork
 (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação** em

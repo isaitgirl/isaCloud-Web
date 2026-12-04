@@ -7,6 +7,32 @@ A versão segue o formato `v15-<build>`. O build começa em **0** no primeiro
 commit do fork (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação**. A
 release atual fica registrada em [RELEASE-ISACLOUD.md](RELEASE-ISACLOUD.md).
 
+## v15-52 — 2026-12-04 (`dedcdaf9f`)
+
+- `feat(replies)`: citação dentro do balão. Resposta com a original carregada mostra remetente,
+  texto e barra no card, no tom um pouco mais escuro do balão (rosa nas enviadas, cinza nas
+  recebidas), e o clique continua levando à original. Sem vínculo (ID sem original carregada,
+  ou corpo começando com `>`), o card vira citação simples com um **i** no canto, que avisa
+  “Esta citação não está ligada à mensagem original”; o `>` não se repete no corpo exibido.
+  A busca/cópia/CLI continuam usando `getMessageText()`/`stripReplyFallback`.
+- `feat(chat)`: o menu de ações (círculo com caret) entrou no rail, como primeiro item acima de
+  responder/reagir, liberando o canto do balão para o **i** da citação. O recuo de 28 px que o
+  texto reservava para o menu saiu. Mensagens seguidas da mesma pessoa ganharam mais espaço
+  (8 px de margem + 2 px das linhas), enviadas e recebidas.
+- `fix(omemo)`: mensagem recebida em claro numa conversa OMEMO ganhou cadeado riscado em cinza
+  no cabeçalho e não pinta mais a linha de salmão nos temas isaCloud.
+- `feat(search)`: o chip de nomes voltou a se chamar **Contatos** (par Contatos/Mensagens),
+  mesmo cobrindo também grupos e canais dos bookmarks.
+- `feat(isacloud)`: **Alt+Shift+C** foca o compositor da conversa ativa (mesmo com
+  `auto_focus` desligado); **Alt+Shift+L** alterna Contatos ↔ Conversas; **Esc** com foco no
+  painel de contatos/grupos/canais volta para as recentes, mesmo com conversa aberta.
+  Configurações → Sobre ganhou **Ver atalhos do teclado** antes de Aparência, abrindo a modal
+  com os atalhos registrados e os de sistema (Esc/Enter/Shift+Enter), em pt-BR. Os atalhos
+  globais passaram a ser tratados na fase de captura e com `stopPropagation`, o que faz
+  Option+Shift+C/L funcionarem no Safari.
+- `test`: 762 testes na suíte reduzida do main e 96 no headless; 39 de atalhos sob WebKit;
+  `types:check`, lint e formatação.
+
 ## v15-51 — 2026-12-03 (`033455e45`)
 
 - `feat(search)`: a busca por nome passa a incluir **grupos e canais dos bookmarks**, mesmo
