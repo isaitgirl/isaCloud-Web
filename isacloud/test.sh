@@ -42,6 +42,7 @@ MAIN_SPECS=(
     src/web/plugins/profile/tests/
     src/web/plugins/roomslist/tests/
     src/web/plugins/isacloud-appearance/tests/ # isaCloud: escolha do tema claro/escuro
+    src/web/plugins/isacloud-shortcuts/tests/ # isaCloud: atalhos do teclado em Ajustes → Sobre
     src/web/plugins/isacloud-changelog/tests/ # isaCloud: novidades na lista
     src/web/plugins/isacloud-stickers/tests/ # isaCloud: figurinhas
     src/web/plugins/isacloud-conference/tests/ # isaCloud: vídeo conferência

@@ -81,11 +81,14 @@ converse.plugins.add('converse-rootview', {
         document.addEventListener('visibilitychange', retryConnectionOnceVisible);
 
         addHelpShortcut();
-        document.addEventListener('keydown', onKeyDown);
+        // Capture phase: the focused editor (Lexical) may stop propagation of
+        // composed Option+letter keys on WebKit, and then the shortcut would
+        // never reach the bubble-phase handler.
+        document.addEventListener('keydown', onKeyDown, true);
         api.listen.on('cleanup', () => {
             removeEventListener('online', retryConnection);
             document.removeEventListener('visibilitychange', retryConnectionOnceVisible);
-            document.removeEventListener('keydown', onKeyDown);
+            document.removeEventListener('keydown', onKeyDown, true);
             shortcuts.clear();
             removeLiveRegion();
         });

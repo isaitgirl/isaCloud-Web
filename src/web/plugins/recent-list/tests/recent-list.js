@@ -45,6 +45,22 @@ const chip = (list, label) =>
 const rowOf = (list, jid) => list.querySelector(`.recent-item[data-jid="${jid}"]`);
 
 /**
+ * Alt+Shift+L: the composed `key` varies by platform, so only the physical
+ * key matters.
+ */
+const toggleView = () =>
+    document.dispatchEvent(
+        new KeyboardEvent('keydown', {
+            key: 'Ò',
+            code: 'KeyL',
+            altKey: true,
+            shiftKey: true,
+            bubbles: true,
+            cancelable: true,
+        }),
+    );
+
+/**
  * The labels of the actions in a row's dropdown menu.
  * @param {Element} row
  */
@@ -285,6 +301,63 @@ describe('The conversation list', function () {
             expect(currentList(_converse).querySelector('.recent-list__filters')).not.toBeNull();
         }),
     );
+
+    it(
+        'switches between the conversation and contacts lists with Alt+Shift+L',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 1);
+            const list = await getRecentList(_converse);
+            expect(list.model.get('view')).toBe('recent');
+
+            // Option+Shift+L produces a composed character on macOS; only the
+            // physical key identifies the shortcut.
+            toggleView();
+            await u.waitUntil(() => currentList(_converse).querySelector('converse-roster'));
+            expect(currentList(_converse).model.get('view')).toBe('contacts');
+
+            toggleView();
+            await u.waitUntil(() => currentList(_converse).querySelector('.recent-list__filters'));
+            expect(currentList(_converse).model.get('view')).toBe('recent');
+        }),
+    );
+
+    it(
+        'does nothing with Alt+Shift+L when the list is not mounted',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 1);
+            const list = await u.waitUntil(() => document.querySelector('converse-recent-list'));
+            list.remove();
+            expect(document.querySelector('converse-recent-list')).toBeNull();
+            expect(() => toggleView()).not.toThrow();
+        }),
+    );
+
+    it(
+        'returns to recent conversations with Escape while the contacts panel has the focus',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 1);
+            const contact_jid = mock.getContactJID(0);
+            const view = await mock.openChatBoxFor(_converse, contact_jid);
+            // A conversation is open, so the empty screen is not showing.
+            expect(document.querySelector('.chat-placeholder')).toBeNull();
+
+            const list = await getRecentList(_converse);
+            list.querySelector('.recent-list__contacts-btn').click();
+            const roster = await u.waitUntil(() => currentList(_converse).querySelector('converse-roster'));
+            const link = await u.waitUntil(() => roster.querySelector('.list-item-link'));
+            link.focus();
+            expect(link.contains(document.activeElement)).toBe(true);
+
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+
+            await u.waitUntil(() => list.model.get('view') === 'recent');
+            await u.waitUntil(() => list.querySelector('.recent-list__filters'));
+            // The conversation stays open behind the restored list.
+            expect(view.model.get('hidden')).toBeFalsy();
+            expect(document.querySelector('.chat-placeholder')).toBeNull();
+        }),
+    );
+
     it(
         'shows the activity time as the clock time today, "Yesterday", the day and month, or the full date',
         mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {

@@ -3747,6 +3747,39 @@ msgstr "Sua sessão terminou. Entre de novo, por favor."
 msgid "Your session has ended, because your saved login is no longer accepted. Please log in again."
 msgstr "Sua sessão terminou porque o login salvo não é mais aceito. Entre de novo, por favor."
 
+msgid "Keyboard shortcuts"
+msgstr "Atalhos do teclado"
+
+msgid "Show the keyboard shortcuts"
+msgstr "Mostrar os atalhos do teclado"
+
+msgid "Focus the message field"
+msgstr "Focar o campo de mensagem"
+
+msgid "Switch between the conversation and contact lists"
+msgstr "Alternar entre as listas de conversas e contatos"
+
+msgid "Close the conversation or return to the conversation list"
+msgstr "Fechar a conversa ou voltar para a lista de conversas"
+
+msgid "Send the current message"
+msgstr "Enviar a mensagem atual"
+
+msgid "Insert a line break"
+msgstr "Inserir uma quebra de linha"
+
+msgid "Open the next chat with unread messages"
+msgstr "Abrir a próxima conversa com mensagens não lidas"
+
+msgid "Open the previous chat with unread messages"
+msgstr "Abrir a conversa anterior com mensagens não lidas"
+
+msgid "General"
+msgstr "Geral"
+
+msgid "Social"
+msgstr "Social"
+
 #~ msgid "This device's OMEMO fingerprint"
 #~ msgstr "Assinatura OMEMO deste dispositivo"
 

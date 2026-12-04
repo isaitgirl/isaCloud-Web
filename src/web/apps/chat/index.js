@@ -56,19 +56,25 @@ async function focusComposerAfterOpen(jid) {
 
 /**
  * On the empty "no conversation" screen, Escape returns the sidebar from the
- * contacts view to the recent conversations. The first Escape, which closes an
- * open conversation, is already `preventDefault`ed by the composer.
+ * contacts view to the recent conversations. It does the same when the focus
+ * is inside the contacts panel, even with a conversation open. The first
+ * Escape, which closes an open conversation, is already `preventDefault`ed by
+ * the composer.
  * @param {KeyboardEvent} ev
  */
 function onPlaceholderEscape(ev) {
     if (ev.key !== 'Escape' || ev.defaultPrevented || document.querySelector('.modal.show')) return;
-    if (!document.querySelector('.chat-placeholder')) return;
 
     const active = document.activeElement;
     if (active?.matches?.('input, textarea, [contenteditable="true"]')) return;
 
     const recent_list = /** @type {any} */ (document.querySelector('converse-recent-list'));
     if (!recent_list?.model || recent_list.model.get('view') === 'recent') return;
+
+    // The contacts panel keeps Escape for itself only while it has the focus;
+    // the empty screen keeps working wherever the focus is.
+    const in_contacts_panel = active instanceof Element && recent_list.contains(active);
+    if (!in_contacts_panel && !document.querySelector('.chat-placeholder')) return;
 
     ev.preventDefault();
     recent_list.showRecent();
