@@ -81,14 +81,14 @@ describe('isaCloud message bubbles', function () {
                 // A sent message ends at the right edge of the row.
                 expect(Math.abs(bubble_rect.right - body_rect.right)).toBeLessThanOrEqual(1);
 
-                // Its avatar is on the right, past the bubble, and centred on
-                // the author name plus the bubble.
+                // Its avatar is on the right, past the bubble, aligned with the
+                // top of the author name.
                 const own_avatar_rect = own_article.querySelector('converse-avatar').getBoundingClientRect();
                 expect(own_avatar_rect.left).toBeGreaterThan(bubble_rect.right);
                 const heading_rect = own_article.querySelector('.chat-msg__heading').getBoundingClientRect();
-                const heading_bubble_center = (heading_rect.top + bubble_rect.bottom) / 2;
-                const avatar_center = own_avatar_rect.top + own_avatar_rect.height / 2;
-                expect(Math.abs(avatar_center - heading_bubble_center)).toBeLessThanOrEqual(2.5);
+                expect(Math.abs(own_avatar_rect.top - heading_rect.top)).toBeLessThanOrEqual(1);
+                const own_author = own_article.querySelector('.chat-msg__heading .chat-msg__author button');
+                expect(own_author.getBoundingClientRect().right).toBeGreaterThanOrEqual(heading_rect.right - 10);
 
                 const menu = own_article.querySelector('.chat-msg__actions');
                 expect(own_bubble.contains(menu)).toBeTrue();

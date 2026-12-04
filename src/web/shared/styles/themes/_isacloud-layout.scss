@@ -75,9 +75,16 @@
         margin-block-start: 8px;
     }
 
-    // A sticker has no bubble, but its actions are still anchored to it.
+    // A sticker has no bubble, but its actions are still anchored to it. The
+    // box must size to the sticker: with the default full row width, a sent
+    // sticker sits at the left of its own row and the action rail is pushed to
+    // the window edge (and clipped) instead of sitting beside it.
     .chatbox .chat-msg--sticker .chat-msg__message {
         position: relative;
+        flex: 0 1 auto;
+        width: auto;
+        min-width: 0;
+        max-width: calc(100% - 28px);
     }
 
     // Messages: a bubble around the text only, as in the mobile apps. The row
@@ -266,6 +273,13 @@
         }
 
         .chat-msg__heading {
+            // `text-align` alone doesn't move the author span's button in
+            // WebKit, so the heading lays its content out as a flex row held to
+            // the end, next to the avatar.
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            align-items: baseline;
             text-align: end;
         }
 
@@ -284,9 +298,14 @@
             left: auto;
         }
 
-        // The avatar is centred on the author name and the bubble together.
+        // The avatar lines up with the author name at the top of the row, like
+        // the received messages, instead of floating at the middle of a tall
+        // message.
         .show-msg-author-modal {
-            align-self: center;
+            align-self: flex-start;
+            // The avatar element is inline by default; as a flex item it takes
+            // the 40 px height, so its visual top matches the author name.
+            display: flex;
         }
 
         converse-reactions .chat-msg__reactions {
