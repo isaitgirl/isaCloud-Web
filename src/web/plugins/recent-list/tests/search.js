@@ -127,7 +127,7 @@ describe('Search in the conversation list', function () {
             await u.waitUntil(() => scopeChips(list).length === 2);
             // The existing filters are hidden while the search is active.
             expect(list.querySelector('.recent-list__filters')).toBeNull();
-            expect(scope(list, 'Conversations').getAttribute('aria-pressed')).toBe('true');
+            expect(scope(list, 'Contacts').getAttribute('aria-pressed')).toBe('true');
             expect(scope(list, 'Messages').getAttribute('aria-pressed')).toBe('false');
 
             input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -312,16 +312,16 @@ describe('Search in the conversation list', function () {
     );
 
     it(
-        'labels the name scope "Conversations", since it now covers people and rooms',
+        'labels the name scope "Contacts", keeping the Contatos/Mensagens pair',
         mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
             await mock.waitForRoster(_converse, 'current', 1);
             const list = await getRecentList(_converse);
 
             typeSearch(list, '');
             await u.waitUntil(() => scopeChips(list).length === 2);
-            expect(scope(list, 'Conversations')).not.toBeUndefined();
-            expect(scope(list, 'Conversations').getAttribute('aria-pressed')).toBe('true');
-            expect(scope(list, 'Contacts')).toBeUndefined();
+            expect(scope(list, 'Contacts')).not.toBeUndefined();
+            expect(scope(list, 'Contacts').getAttribute('aria-pressed')).toBe('true');
+            expect(scope(list, 'Conversations')).toBeUndefined();
         }),
     );
 
@@ -653,7 +653,7 @@ describe('Search in the conversation list', function () {
             const input = typeSearch(list, 'mercutio');
             await u.waitUntil(() => scopeChips(list).length === 2);
 
-            const contacts = scope(list, 'Conversations');
+            const contacts = scope(list, 'Contacts');
             const messages = scope(list, 'Messages');
             // Both chips are normal tab stops; the clear button sits after
             // the field without taking one.
@@ -702,35 +702,35 @@ describe('Search in the conversation list', function () {
             const input = typeSearch(list, '');
             await u.waitUntil(() => scopeChips(list).length === 2);
 
-            scope(list, 'Conversations').focus();
+            scope(list, 'Contacts').focus();
             await userEvent.keyboard('{ArrowRight}');
             await u.waitUntil(() => scope(list, 'Messages')?.getAttribute('aria-pressed') === 'true');
             await u.waitUntil(() => document.activeElement === scope(list, 'Messages'));
             expect(document.activeElement).not.toBe(input);
-            expect(scope(list, 'Conversations').getAttribute('aria-pressed')).toBe('false');
+            expect(scope(list, 'Contacts').getAttribute('aria-pressed')).toBe('false');
             expect(scope(list, 'Messages').getAttribute('tabindex')).toBe('0');
-            expect(scope(list, 'Conversations').getAttribute('tabindex')).toBe('0');
+            expect(scope(list, 'Contacts').getAttribute('tabindex')).toBe('0');
 
             // ArrowLeft wraps back to the contacts scope, still focused there.
             await userEvent.keyboard('{ArrowLeft}');
-            await u.waitUntil(() => scope(list, 'Conversations')?.getAttribute('aria-pressed') === 'true');
-            await u.waitUntil(() => document.activeElement === scope(list, 'Conversations'));
+            await u.waitUntil(() => scope(list, 'Contacts')?.getAttribute('aria-pressed') === 'true');
+            await u.waitUntil(() => document.activeElement === scope(list, 'Contacts'));
 
             // Enter on the active chip is a normal button activation and
             // returns the user to the field to type.
             await userEvent.keyboard('{Enter}');
             await u.waitUntil(() => document.activeElement === input);
-            expect(scope(list, 'Conversations').getAttribute('aria-pressed')).toBe('true');
+            expect(scope(list, 'Contacts').getAttribute('aria-pressed')).toBe('true');
 
             // Shift+Tab from the active chip goes back to the field as well.
             await userEvent.keyboard('{Tab}');
-            await u.waitUntil(() => document.activeElement === scope(list, 'Conversations'));
+            await u.waitUntil(() => document.activeElement === scope(list, 'Contacts'));
             await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
             await u.waitUntil(() => document.activeElement === input);
 
             // Space activates the chip too, as a native button would.
             await userEvent.keyboard('{Tab}');
-            await u.waitUntil(() => document.activeElement === scope(list, 'Conversations'));
+            await u.waitUntil(() => document.activeElement === scope(list, 'Contacts'));
             await userEvent.keyboard(' ');
             await u.waitUntil(() => document.activeElement === input);
         }),
