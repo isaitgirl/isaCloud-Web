@@ -7,6 +7,22 @@ A versão segue o formato `v15-<build>`. O build começa em **0** no primeiro
 commit do fork (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação**. A
 release atual fica registrada em [RELEASE-ISACLOUD.md](RELEASE-ISACLOUD.md).
 
+## v15-53 — 2026-12-04 (`753312222`)
+
+- `fix(isacloud)`: figurinha sem balão voltou a dimensionar ao conteúdo
+  (`width: auto`/`max-width: calc(100% - 28px)`), em vez de ocupar a linha inteira. O
+  rail de ações (menu, responder, reagir) volta a ficar ao lado da figurinha — à
+  direita nas recebidas e à esquerda nas enviadas — sem ser cortado na borda; a
+  figurinha enviada passa a ficar à direita, como as demais mensagens.
+- `fix(isacloud)`: o avatar das mensagens próprias ficou no topo, alinhado ao nick
+  (`align-self: flex-start` e `display: flex` no botão, que antes era inline e media
+  16 px). O heading próprio passou a ser um flex alinhado ao fim, porque o
+  `text-align: end` não movia o botão do nick em todos os motores; nome, badges e
+  cadeado ficam à direita, junto do avatar.
+- `test`: geometria da figurinha recebida/enviada no claro, escuro e 375 px; topo do
+  avatar = topo do nick e nick junto à borda direita. Suíte reduzida 763 + 96 e
+  `types:check`.
+
 ## v15-52 — 2026-12-04 (`dedcdaf9f`)
 
 - `feat(replies)`: citação dentro do balão. Resposta com a original carregada mostra remetente,

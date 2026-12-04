@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "v15-53",
+      "date": "04/12/2026",
+      "items": [
+        {
+          "title": "🖼️ Figurinhas no lugar",
+          "text": "o menu de ações e os atalhos de responder/reagir ficam ao lado da figurinha, sem corte, e a figurinha que você envia aparece à direita, como as outras mensagens."
+        },
+        {
+          "title": "👤 Seu nome e avatar alinhados",
+          "text": "o avatar das suas mensagens fica no topo, junto do seu nome, e o nome fica à direita."
+        }
+      ]
+    },
+    {
       "version": "v15-52",
       "date": "04/12/2026",
       "items": [
