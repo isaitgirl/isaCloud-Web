@@ -48,6 +48,10 @@ export function onKeyDown(ev) {
     const shortcut = [...shortcuts.values()].find((s) => s.matches(ev));
     if (shortcut) {
         ev.preventDefault();
+        // The handler runs in the capture phase, so stopping here keeps the
+        // focused editor from also acting on the key (WebKit can still insert
+        // the composed Option+letter character otherwise).
+        ev.stopPropagation();
         shortcut.handler();
     }
 }

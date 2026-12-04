@@ -33,7 +33,17 @@ describe('Keyboard shortcuts', function () {
             const groups = Array.from(modal.querySelectorAll('h6')).map((el) => el.textContent);
             expect(groups).toEqual(['General', 'Chat', 'Social']);
             const labels = Array.from(modal.querySelectorAll('kbd')).map((el) => el.textContent);
-            expect(labels).toEqual(['Ctrl+/', 'Alt+Shift+↓', 'Alt+Shift+↑', 'Home', 'End']);
+            expect(labels).toEqual([
+                'Ctrl+/',
+                'Esc',
+                'Alt+Shift+↓',
+                'Alt+Shift+↑',
+                'Alt+Shift+C',
+                'Enter',
+                'Shift+Enter',
+                'Home',
+                'End',
+            ]);
         }),
     );
 

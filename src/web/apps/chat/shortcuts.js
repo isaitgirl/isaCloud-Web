@@ -27,6 +27,24 @@ export function addShortcuts() {
         matches: (ev) => isAltShift(ev) && ev.key === 'ArrowUp',
         handler: () => openUnreadChat(-1),
     });
+    api.shortcuts.add({
+        id: 'chat-focus-composer',
+        group: __('Chat'),
+        label: 'Alt+Shift+C',
+        description: __('Focus the message field'),
+        // Match on the physical key: Option+Shift+C produces a character such
+        // as "Ç" on macOS, so the key's value can't be relied on. `keyCode` is
+        // the fallback for WebKit builds that don't fill in `code` here.
+        matches: (ev) => isAltShift(ev) && (ev.code === 'KeyC' || ev.keyCode === 67),
+        handler: () => {
+            // A modal keeps the focus while it is open.
+            if (document.querySelector('.modal.show')) return;
+            if (api.apps.getActive?.()?.name !== 'chat') return;
+            const chat = getActiveChat();
+            if (!chat) return;
+            _converse.state.chatboxviews?.get(chat.get('jid'))?.focus();
+        },
+    });
 }
 
 /**

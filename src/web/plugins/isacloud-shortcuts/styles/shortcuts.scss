@@ -1,0 +1,33 @@
+// isaCloud keyboard shortcuts: the section in Settings → About. Only theme
+// variables are used, so the section itself follows the light and dark themes.
+
+.conversejs {
+    .isacloud-shortcuts {
+        margin-top: 1.5em;
+        padding-top: 1.25em;
+        border-top: 1px solid var(--isa-border);
+        color: var(--foreground-color);
+        text-align: start;
+
+        &__title {
+            margin: 0 0 0.4em;
+            font-size: 1em;
+            font-weight: 600;
+        }
+
+        &__text {
+            margin: 0 0 0.75em;
+            color: var(--subdued-color);
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        &__actions {
+            margin: 0;
+        }
+
+        &__open {
+            font-size: 13px;
+        }
+    }
+}

@@ -9,7 +9,7 @@
 import { html } from 'lit';
 import { _converse, api, constants, converse } from '@converse/headless';
 import { __ } from 'i18n';
-import { isCtrlOrCmd } from 'plugins/rootview/shortcuts.js';
+import { isAltShift, isCtrlOrCmd } from 'plugins/rootview/shortcuts.js';
 import { t } from './search/i18n.js';
 import { canPin, isConversation, isPinned, togglePin } from './utils.js';
 import './view.js';
@@ -52,6 +52,27 @@ converse.plugins.add('converse-recent-list', {
             handler: () => {
                 const controlbox = _converse.state.chatboxviews?.get('controlbox');
                 /** @type {any} */ (controlbox?.querySelector('converse-recent-list'))?.focusSearch();
+            },
+        });
+
+        // Match on the physical key, since Option+Shift+L produces a composed
+        // character on macOS. `keyCode` is the fallback for WebKit builds that
+        // don't fill in `code` here.
+        api.shortcuts.add({
+            id: 'recent-list-toggle-view',
+            group: __('Conversations'),
+            label: 'Alt+Shift+L',
+            description: __('Switch between the conversation and contact lists'),
+            matches: (ev) => isAltShift(ev) && (ev.code === 'KeyL' || ev.keyCode === 76),
+            handler: () => {
+                const controlbox = _converse.state.chatboxviews?.get('controlbox');
+                const list = /** @type {any} */ (controlbox?.querySelector('converse-recent-list'));
+                if (!list?.model) return;
+                if (list.model.get('view') !== 'contacts') {
+                    list.showContacts();
+                } else {
+                    list.showRecent();
+                }
             },
         });
 

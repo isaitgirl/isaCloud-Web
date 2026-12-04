@@ -14,9 +14,27 @@ class KeyboardShortcutsModal extends BaseModal {
     }
 
     renderModal() {
-        /** @type {Map<string, import('./types').KeyboardShortcut[]>} */
+        /** @type {Map<string, Pick<import('./types').KeyboardShortcut, 'label' | 'description'>[]>} */
         const groups = new Map();
         api.shortcuts.get().forEach((s) => groups.set(s.group, [...(groups.get(s.group) ?? []), s]));
+
+        // Handled by the composer and the apps rather than by `api.shortcuts`,
+        // so they can't interfere with typing. They're only listed here.
+        /** @type {{ group: string, label: string, description: string }[]} */
+        const builtin = [
+            {
+                group: __('General'),
+                label: 'Esc',
+                description: __('Close the conversation or return to the conversation list'),
+            },
+            { group: __('Chat'), label: 'Enter', description: __('Send the current message') },
+            { group: __('Chat'), label: 'Shift+Enter', description: __('Insert a line break') },
+        ];
+        builtin.forEach((s) => {
+            const shortcuts = groups.get(s.group);
+            if (shortcuts) shortcuts.push(s);
+        });
+
         return html`
             ${[...groups].map(
                 ([group, shortcuts]) => html`
