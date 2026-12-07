@@ -51,6 +51,25 @@ describe('Connection diagnostics', function () {
     );
 
     it(
+        'names the statuses that it would otherwise report as a number',
+        mock.initConverse(converse, [], {}, async (_converse) => {
+            const events = recordDiagnostics(_converse);
+            const connection = _converse.api.connection.get();
+            const { CONNECTION_STATUS } = /** @type {any} */ (_converse.constants);
+
+            expect(CONNECTION_STATUS[Strophe.Status.BINDREQUIRED]).toBe('BINDREQUIRED');
+            expect(CONNECTION_STATUS[Strophe.Status.CONNTIMEOUT]).toBe('CONNTIMEOUT');
+            expect(CONNECTION_STATUS[Strophe.Status.ATTACHFAIL]).toBe('ATTACHFAIL');
+
+            connection.onConnectStatusChanged(Strophe.Status.CONNTIMEOUT);
+            expect(lastOfType(events, 'connection_status')).toMatchObject({
+                status: 'CONNTIMEOUT',
+                status_code: Strophe.Status.CONNTIMEOUT,
+            });
+        }),
+    );
+
+    it(
         'reports a retry of the same transport after a transient failure',
         mock.initConverse(converse, [], {}, async (_converse) => {
             const events = recordDiagnostics(_converse);
@@ -209,6 +228,93 @@ describe('Connection diagnostics', function () {
                 was_clean: false,
             });
             expect(lastOfType(events, 'transport_error')).toBeUndefined();
+        }),
+    );
+
+    it(
+        'reports the stream frame that ends the connection',
+        mock.initConverse(converse, [], {}, async (_converse) => {
+            const events = recordDiagnostics(_converse);
+            const Connection = _converse.api.connection.get().constructor;
+            // What Strophe does with the frame would tear the connection down.
+            const doDisconnect = vi.spyOn(Strophe.Connection.prototype, '_doDisconnect').mockImplementation(() => {});
+
+            const connection = new Connection('wss://montague.lit/xmpp-websocket', {});
+
+            connection._proto._onMessage({ data: '<close xmlns="urn:ietf:params:xml:ns:xmpp-framing" />' });
+            expect(doDisconnect).toHaveBeenCalledOnce();
+            expect(lastOfType(events, 'stream_frame')).toEqual({ event: 'stream_frame', kind: 'close' });
+
+            // What the server closed the stream with in the report this exists for.
+            events.length = 0;
+            doDisconnect.mockClear();
+            connection._proto._onMessage({
+                data:
+                    '<stream:error xmlns:stream="http://etherx.jabber.org/streams">' +
+                    '<unsupported-stanza-type xmlns="urn:ietf:params:xml:ns:xmpp-streams"/>' +
+                    '</stream:error>',
+            });
+            expect(lastOfType(events, 'stream_frame')).toEqual({
+                event: 'stream_frame',
+                kind: 'error',
+                condition: 'unsupported-stanza-type',
+            });
+            expect(doDisconnect).toHaveBeenCalledOnce();
+
+            // A normal stanza is not a frame, and says nothing about the stream.
+            events.length = 0;
+            connection._proto._onMessage({
+                data: '<message xmlns="jabber:client" from="juliet@montague.lit" type="chat"><body>hi</body></message>',
+            });
+            expect(ofType(events, 'stream_frame')).toHaveLength(0);
+        }),
+    );
+
+    it(
+        'reports how long a session lasted and whether the server dropped it right away',
+        mock.initConverse(converse, [], {}, async (_converse) => {
+            const events = recordDiagnostics(_converse);
+            // A connection of its own, so that it is one that never came up.
+            const Connection = _converse.api.connection.get().constructor;
+            const connection = new Connection('wss://montague.lit/xmpp-websocket', {});
+            vi.spyOn(connection, 'onConnected').mockResolvedValue(undefined);
+            const onDisconnected = vi.spyOn(connection, 'onDisconnected').mockImplementation(() => {});
+
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+            try {
+                // A connection that never came up has no session to report on.
+                connection.onConnectStatusChanged(Strophe.Status.DISCONNECTED);
+                expect(onDisconnected).toHaveBeenCalledOnce();
+                expect(ofType(events, 'session_ended')).toHaveLength(0);
+
+                connection.onConnectStatusChanged(Strophe.Status.CONNECTED);
+                vi.advanceTimersByTime(1000);
+                connection.onConnectStatusChanged(Strophe.Status.DISCONNECTED);
+                expect(lastOfType(events, 'session_ended')).toEqual({
+                    event: 'session_ended',
+                    lifetime_ms: 1000,
+                    short: true,
+                    resumed: false,
+                });
+
+                // One that lasted isn't short.
+                connection.onConnectStatusChanged(Strophe.Status.CONNECTED);
+                vi.advanceTimersByTime(11000);
+                connection.onConnectStatusChanged(Strophe.Status.DISCONNECTED);
+                expect(lastOfType(events, 'session_ended')).toEqual({
+                    event: 'session_ended',
+                    lifetime_ms: 11000,
+                    short: false,
+                    resumed: false,
+                });
+
+                // A repeated report of the same drop doesn't report it again.
+                connection.onConnectStatusChanged(Strophe.Status.DISCONNECTED);
+                expect(ofType(events, 'session_ended')).toHaveLength(2);
+            } finally {
+                vi.useRealTimers();
+            }
+            expect(JSON.stringify(events.filter((e) => e.event === 'session_ended'))).not.toContain('@');
         }),
     );
 });

@@ -518,6 +518,105 @@ describe('A connection that comes up', function () {
     );
 });
 
+describe('A session that ends soon after it came up', function () {
+    /**
+     * @param {any} _converse
+     * @returns {{connection: any, reconnect: any}}
+     */
+    function prepare(_converse) {
+        const connection = _converse.api.connection.get();
+        vi.spyOn(connection, 'onConnected').mockResolvedValue(undefined);
+        return { connection, reconnect: vi.spyOn(connection, 'reconnect').mockResolvedValue(undefined) };
+    }
+
+    /**
+     * Brings the connection up, leaves it up for a while, and then drops it.
+     * @param {any} connection
+     * @param {number} elapsed - How long the session stayed up.
+     */
+    function upThenDropped(connection, elapsed) {
+        connection.onConnectStatusChanged(Strophe.Status.CONNECTED);
+        vi.advanceTimersByTime(elapsed);
+        connection.onConnectStatusChanged(Strophe.Status.DISCONNECTED);
+    }
+
+    it(
+        'waits out the backoff instead of reconnecting straight away',
+        mock.initConverse(converse, [], {}, async (_converse) => {
+            const { connection, reconnect } = prepare(_converse);
+
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+            try {
+                upThenDropped(connection, 1000);
+                expect(reconnect).not.toHaveBeenCalled();
+
+                vi.advanceTimersByTime(2999);
+                expect(reconnect).not.toHaveBeenCalled();
+                vi.advanceTimersByTime(1);
+                expect(reconnect).toHaveBeenCalledOnce();
+            } finally {
+                vi.useRealTimers();
+            }
+        }),
+    );
+
+    it(
+        'keeps backing off when the session it led to was short too',
+        mock.initConverse(converse, [], {}, async (_converse) => {
+            const { connection, reconnect } = prepare(_converse);
+
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+            try {
+                upThenDropped(connection, 1000);
+                vi.advanceTimersByTime(3000);
+                expect(reconnect).toHaveBeenCalledOnce();
+
+                // The counter went on from where it was instead of starting over.
+                reconnect.mockClear();
+                upThenDropped(connection, 1000);
+                vi.advanceTimersByTime(5999);
+                expect(reconnect).not.toHaveBeenCalled();
+                vi.advanceTimersByTime(1);
+                expect(reconnect).toHaveBeenCalledOnce();
+            } finally {
+                vi.useRealTimers();
+            }
+        }),
+    );
+
+    it(
+        'starts the backoff over after a session that lasted',
+        mock.initConverse(converse, [], {}, async (_converse) => {
+            const { connection, reconnect } = prepare(_converse);
+
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+            try {
+                upThenDropped(connection, 1000);
+                vi.advanceTimersByTime(3000);
+                expect(reconnect).toHaveBeenCalledOnce();
+
+                // Losing a connection that worked is still answered straight away.
+                reconnect.mockClear();
+                connection.onConnectStatusChanged(Strophe.Status.CONNECTED);
+                vi.advanceTimersByTime(11000);
+                connection.onConnectStatusChanged(Strophe.Status.DISCONNECTED);
+                expect(reconnect).toHaveBeenCalledOnce();
+
+                // The connection it led to counts as the first one again, so a
+                // short session after it waits 3 seconds.
+                reconnect.mockClear();
+                upThenDropped(connection, 1000);
+                vi.advanceTimersByTime(2999);
+                expect(reconnect).not.toHaveBeenCalled();
+                vi.advanceTimersByTime(1);
+                expect(reconnect).toHaveBeenCalledOnce();
+            } finally {
+                vi.useRealTimers();
+            }
+        }),
+    );
+});
+
 const WEBSOCKET_URL = 'wss://example.org/xmpp-websocket';
 const BOSH_URL = 'https://example.org/http-bind';
 const PROBE_DELAY = 5 * 60 * 1000;
@@ -687,13 +786,17 @@ describe('A fallback BOSH connection', function () {
             vi.spyOn(connection, 'onConnected').mockResolvedValue(undefined);
             const login = vi.spyOn(api.user, 'login').mockResolvedValue(undefined);
             vi.stubGlobal('WebSocket', FakeWebSocket);
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
             try {
                 await connectOverBoshFallback(connection);
                 expect(connection.isType('bosh')).toBeTruthy();
 
-                // Dropping cancels the probe and reconnects straight away, over the WebSocket.
+                // Dropping cancels the probe. The session it ends came up just now,
+                // so it's waited out like a failed attempt, over the WebSocket.
                 events.length = 0;
                 connection.onConnectStatusChanged(Strophe.Status.DISCONNECTED);
+                vi.advanceTimersByTime(3000);
+                vi.useRealTimers();
                 await u.waitUntil(() => login.mock.calls.length > 0);
 
                 expect(connection.isType('websocket')).toBeTruthy();
@@ -702,6 +805,7 @@ describe('A fallback BOSH connection', function () {
                 ]);
                 expect(FakeWebSocket.instances).toHaveLength(0);
             } finally {
+                vi.useRealTimers();
                 vi.unstubAllGlobals();
                 delete connection.reconnecting;
             }
@@ -756,7 +860,8 @@ describe('A fallback BOSH connection', function () {
             const finish = vi.spyOn(connection, 'finishDisconnection').mockResolvedValue(undefined);
             const login = vi.spyOn(api.user, 'login').mockResolvedValue(undefined);
             vi.stubGlobal('WebSocket', FakeWebSocket);
-            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+            // The session lasts the five minutes until the probe, so its drop isn't a short one.
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
             try {
                 FakeWebSocket.instances = [];
                 await connectOverBoshFallback(connection);

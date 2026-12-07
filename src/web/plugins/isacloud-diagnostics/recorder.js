@@ -210,6 +210,30 @@ function getTransport(conn) {
 }
 
 /**
+ * A tiny XEP-0198 snapshot: whether stream management is active and how much is
+ * waiting for an acknowledgement or a replay. Counts only: never stanzas, ids or
+ * JIDs. `sm` may be a `StreamManagementMirror` from the shared worker, may not
+ * exist, or may be half torn down, so every read is guarded.
+ * @param {any} conn
+ * @returns {{sm_enabled?: boolean, sm_resumed?: boolean, sm_unacked?: number, sm_pending_resend?: number}}
+ */
+function getStreamManagement(conn) {
+    const sm = conn?.sm;
+    const snapshot = {};
+    if (!sm) return snapshot;
+
+    try {
+        snapshot.sm_enabled = !!sm.enabled;
+        snapshot.sm_resumed = !!sm.resumed;
+        if (Array.isArray(sm.state?.unacked)) snapshot.sm_unacked = sm.state.unacked.length;
+        if (Array.isArray(sm._pendingResend)) snapshot.sm_pending_resend = sm._pendingResend.length;
+    } catch (_error) {
+        /* the transport or the worker mirror may be half torn down */
+    }
+    return snapshot;
+}
+
+/**
  * A snapshot of the state around every event, so the event itself stays small.
  * @returns {Record<string, any>}
  */
@@ -225,6 +249,7 @@ function contextSnapshot() {
         transport: getTransport(conn),
         retries: Number.isFinite(retry?.retries) ? retry.retries : undefined,
         retry_at: Number.isFinite(retry?.retry_at) ? retry.retry_at : undefined,
+        ...getStreamManagement(conn),
         visible: document.visibilityState,
         online: navigator.onLine,
     };

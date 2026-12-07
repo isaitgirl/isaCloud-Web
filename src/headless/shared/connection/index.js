@@ -7,9 +7,18 @@ import { MemoryStorageBackend, Strophe } from 'strophe.js';
 import { clearSession, endSession, isResumable, tearDown } from '../../utils/session.js';
 import { setUserJID } from '../../utils/init.js';
 import { rememberSession } from '../../utils/remembered-session.js';
+import { parseStreamFrame } from './stream-frames.js';
+// Applied before any connection is created, so that Strophe's XEP-0198 copies
+// of sent stanzas keep their namespaces on Firefox.
+import './stream-management-patch.js';
 
 const RETRY_BASE_DELAY = 3000;
 const RETRY_MAX_DELAY = 60000;
+// isaCloud: A session that ends this soon after it came up never really worked,
+// since the server drops it right after the handshake. Its drop counts as a
+// failed attempt, so that the backoff goes on growing instead of the client
+// reconnecting straight away, over and over.
+const SHORT_SESSION_MS = 10000;
 // isaCloud: How long a fallback BOSH connection stays before the WebSocket is probed again, how far that delay grows
 // when a return to the WebSocket fails, and how long a probe may take to open.
 const WEBSOCKET_PROBE_DELAY = 5 * 60 * 1000;
@@ -106,6 +115,11 @@ export class Connection extends /** @type {import('../types').StropheConnectionC
     #finished = false;
     // How many retries have been scheduled since the connection last came up.
     #retries = 0;
+    // When the session that is up came up, in milliseconds since the epoch.
+    // Cleared when that session ends, so that it's reported only once.
+    #connected_at = 0;
+    // Whether the session that ended last came up less than SHORT_SESSION_MS before it dropped.
+    #last_session_was_short = false;
     // How many attempts have failed, in a row, since the connection last came up.
     #transport_failures = 0;
     /** @type {ReturnType<typeof setTimeout>|null} */
@@ -183,6 +197,12 @@ export class Connection extends /** @type {import('../types').StropheConnectionC
             'transport': 'websocket',
             'type': e?.type,
         }));
+        // isaCloud: The `<close/>` or `<stream:error/>` that ends a stream is
+        // consumed by Strophe without reporting its condition, so the report
+        // would only show a transport that closed. The frame is read before
+        // Strophe handles it. BOSH doesn't have `_onMessage`: its frames aren't
+        // covered by this wrapper, only by the request ones below.
+        wrapTransportMethod(proto, '_onMessage', 'stream_frame', (message) => parseStreamFrame(message?.data));
         wrapTransportMethod(proto, '_onRequestError', 'transport_error', (_req, status) => ({
             'transport': 'bosh',
             status,
@@ -214,6 +234,8 @@ export class Connection extends /** @type {import('../types').StropheConnectionC
      * Reconnects straight away after losing a working connection. After a
      * failed attempt it waits instead, because Strophe still has a disconnect
      * pending which would tear down an attempt that's started straight away.
+     * A session that died soon after it came up counts as failed, so it waits
+     * too, rather than reconnecting straight away again.
      *
      * @param {object} [options]
      * @param {boolean} [options.explicit] - Whether this was asked for, rather
@@ -227,7 +249,8 @@ export class Connection extends /** @type {import('../types').StropheConnectionC
         const wait =
             !!this.reconnecting ||
             this.status === Strophe.Status.CONNFAIL ||
-            this.status === Strophe.Status.RECONNECTING;
+            this.status === Strophe.Status.RECONNECTING ||
+            (!explicit && this.#last_session_was_short);
 
         this.setConnectionStatus(Strophe.Status.RECONNECTING, 'The connection has dropped, attempting to reconnect.');
         if (!wait) return this.reconnect();
@@ -875,7 +898,11 @@ export class Connection extends /** @type {import('../types').StropheConnectionC
             // A retry of a connection that never came up is still its first connection.
             const reconnected = this.reconnecting && this.has_connected;
             this.has_connected = true;
-            this.#retries = 0;
+            // isaCloud: A session that ended soon after it came up counts as a failed attempt,
+            // so its retries keep counting and the backoff goes on growing instead of starting over.
+            if (!this.#last_session_was_short) this.#retries = 0;
+            this.#connected_at = Date.now();
+            this.#last_session_was_short = false;
             this.#transport_failures = 0;
             this.#attempt_failed = false; // isaCloud: the attempt that came up is no longer failed.
             this.#cancelScheduledReconnect();
@@ -896,6 +923,19 @@ export class Connection extends /** @type {import('../types').StropheConnectionC
                 this.onConnected();
             }
         } else if (status === Strophe.Status.DISCONNECTED) {
+            // isaCloud: How long the session lasted is what tells a drop of a
+            // working session from one the server dropped right after the
+            // handshake, so only a session that came up is reported.
+            if (this.#connected_at > 0) {
+                const lifetime_ms = Date.now() - this.#connected_at;
+                this.#connected_at = 0;
+                this.#last_session_was_short = lifetime_ms < SHORT_SESSION_MS;
+                emitDiagnostic('session_ended', {
+                    lifetime_ms,
+                    'short': this.#last_session_was_short,
+                    'resumed': this.hasResumed(),
+                });
+            }
             this.setDisconnectionCause(status, condition);
             this.onDisconnected();
         } else if (status === Strophe.Status.BINDREQUIRED) {
