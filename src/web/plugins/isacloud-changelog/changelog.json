@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "v15-55",
+      "date": "07/12/2026",
+      "items": [
+        {
+          "title": "🖼️ Fotos e figurinhas de qualquer servidor",
+          "text": "imagens que vinham de servidores com política de origem restrita apareciam só como link. Agora elas abrem normalmente."
+        },
+        {
+          "title": "📋 Menu sempre à vista",
+          "text": "o menu de ações não fica mais escondido atrás da figurinha ou da mensagem seguinte."
+        }
+      ]
+    },
+    {
       "version": "v15-54",
       "date": "07/12/2026",
       "items": [

@@ -7,6 +7,22 @@ A versão segue o formato `v15-<build>`. O build começa em **0** no primeiro
 commit do fork (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação**. A
 release atual fica registrada em [RELEASE-ISACLOUD.md](RELEASE-ISACLOUD.md).
 
+## v15-55 — 2026-12-07 (`f52ec0dd8`)
+
+- `fix(isacloud)`: imagem de servidor que manda `Cross-Origin-Resource-Policy: same-site`
+  (como o Bolha) ficava só como link, porque o navegador bloqueia o `<img>` mesmo com
+  `Access-Control-Allow-Origin: *`. A diretiva de imagem passou a repetir a carga em modo CORS
+  (`crossorigin="anonymous"`, que a política não alcança) antes de cair no link, e guarda por
+  URL a tentativa que funcionou para não bloquear de novo a cada re-render.
+- `fix(isacloud)`: o menu de ações não fica mais por baixo da mensagem seguinte. O rail de
+  ações é um stacking context (`transform` + `opacity`), o que prendia o menu a ele; com o menu
+  aberto o rail vai para `z-index: 1050` e segue visível e clicável, voltando ao normal ao
+  fechar.
+- `test`: retry em CORS da imagem, a tentativa que funcionou sobrevivendo ao re-render e a
+  queda para o link; z-index do rail com o menu aberto e fechado (o teste falha sem a
+  correção). `message-images.js` entrou na suíte reduzida. Suíte reduzida: 809 + 110 testes e
+  `types:check`.
+
 ## v15-54 — 2026-12-07 (`ae2579942`)
 
 - `fix(isacloud)`: fim do loop de reconexão no Firefox depois do bind. A cópia que o
