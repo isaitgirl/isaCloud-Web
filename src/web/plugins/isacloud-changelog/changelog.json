@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "v15-54",
+      "date": "07/12/2026",
+      "items": [
+        {
+          "title": "🔁 Reconexão estável no Firefox",
+          "text": "o chat não entra mais em loop de cair e reconectar logo depois de entrar. Se a conexão cair nos primeiros segundos, ele espera um pouco antes de tentar de novo, em vez de martelar o servidor."
+        }
+      ]
+    },
+    {
       "version": "v15-53",
       "date": "04/12/2026",
       "items": [

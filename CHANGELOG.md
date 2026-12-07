@@ -7,6 +7,23 @@ A versão segue o formato `v15-<build>`. O build começa em **0** no primeiro
 commit do fork (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação**. A
 release atual fica registrada em [RELEASE-ISACLOUD.md](RELEASE-ISACLOUD.md).
 
+## v15-54 — 2026-12-07 (`ae2579942`)
+
+- `fix(isacloud)`: fim do loop de reconexão no Firefox depois do bind. A cópia que o
+  XEP-0198 guarda para reenvio passa a ser feita com `Builder.serialize`, que preserva os
+  `xmlns` (o `XMLSerializer` do Firefox os descartava), e filas já salvas sem namespace são
+  podadas na inicialização em vez de derrubarem a stream de novo. Sessões que caem nos
+  primeiros 10 s entram no backoff normal (3 s, 6 s, …), e trocar de conta no mesmo
+  `Connection` não herda mais a fila anterior.
+- `feat(isacloud)`: o diagnóstico passou a registrar o frame de controle do servidor
+  (`stream_frame`, com `kind` e `condition`), a duração da sessão (`session_ended`), o
+  estado do XEP-0198 no `ctx` (`sm_enabled`, `sm_resumed`, `sm_unacked`,
+  `sm_pending_resend`) e a poda de fila corrompida (`sm_queue_pruned`). `BINDREQUIRED`,
+  `CONNTIMEOUT` e `ATTACHFAIL` aparecem com nome no relatório.
+- `test`: 799 testes na suíte reduzida do main e 110 no headless; Firefox real
+  (Playwright) para o reenvio do IQ de carbons e a fila legada; `types:check`, lint e
+  formatação.
+
 ## v15-53 — 2026-12-04 (`753312222`)
 
 - `fix(isacloud)`: figurinha sem balão voltou a dimensionar ao conteúdo
