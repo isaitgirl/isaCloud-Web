@@ -160,6 +160,18 @@ describe('isaCloud message bubbles', function () {
                 await userEvent.hover(own_article);
                 await u.waitUntil(() => getComputedStyle(quick_actions).pointerEvents === 'auto');
                 await u.waitUntil(() => getComputedStyle(quick_actions).opacity === '1');
+
+                // An open menu must not be painted under the next message. The
+                // rail translates and fades, which makes it a stacking context,
+                // so it is raised to the top of the chat while the menu is open,
+                // and only while it is.
+                const menu_toggle = own_article.querySelector('.chat-msg__actions .dropdown-toggle');
+                menu_toggle.click();
+                await u.waitUntil(() => own_article.querySelector('.dropdown-menu.show'));
+                expect(getComputedStyle(quick_actions).zIndex).toBe('1050');
+                document.body.click();
+                await u.waitUntil(() => !own_article.querySelector('.dropdown-menu.show'));
+                expect(getComputedStyle(quick_actions).zIndex).toBe('auto');
                 // isaCloud no longer paints a coloured row under the pointer.
                 expect(getComputedStyle(own_article).backgroundColor).toBe('rgba(0, 0, 0, 0)');
                 // The menu keeps its own items; the shortcuts are additions.

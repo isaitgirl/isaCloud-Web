@@ -385,6 +385,17 @@
         pointer-events: auto;
     }
 
+    // The rail translates and fades in, which makes it a stacking context, so
+    // the menu it opens was painted under the next message (its image covered
+    // the items and swallowed the clicks). While a menu is open the rail goes
+    // to the top of the chat, and stays visible even if the pointer leaves
+    // before the menu closes.
+    .chatbox .chat-msg:has(.dropdown-menu.show) .chat-msg__quick-actions {
+        z-index: 1050;
+        opacity: 1;
+        pointer-events: auto;
+    }
+
     // The menu toggle fades in with the row, so while transparent it must not
     // take clicks.
     .chatbox .chat-msg converse-message-actions .chat-msg__actions .dropdown-toggle {

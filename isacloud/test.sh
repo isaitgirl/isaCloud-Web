@@ -26,6 +26,7 @@ MAIN_SPECS=(
     src/web/plugins/rosterview/tests/
     src/web/plugins/chatview/tests/composer-panels.js
     src/web/plugins/chatview/tests/dropdown-position.js # isaCloud: menu da mensagem fora do composer
+    src/web/plugins/chatview/tests/message-images.js # isaCloud: imagem bloqueada por Cross-Origin-Resource-Policy
     src/web/plugins/chatview/tests/attachment-menu.js # isaCloud: anexos em pt_BR
     src/web/plugins/chatview/tests/markers.js
     src/web/plugins/chatview/tests/messages.js
