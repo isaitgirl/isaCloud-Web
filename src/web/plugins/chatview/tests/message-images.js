@@ -306,4 +306,49 @@ describe('A Chat Message', function () {
             ).toBe(`<a target="_blank" rel="noopener" href="${message}">${message}</a>`);
         }),
     );
+
+    it(
+        'retries a cross-origin image in CORS mode before falling back to a link',
+        mock.initConverse(converse, ['chatBoxesFetched'], {}, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current');
+            // A server may send `Cross-Origin-Resource-Policy: same-site`, which
+            // blocks the plain <img> while its CORS headers allow the same file.
+            const message = 'https://elsewhere.example/logo/conversejs-filled.svg';
+            const contact_jid = mock.cur_names[0].replace(/ /g, '.').toLowerCase() + '@montague.lit';
+            await mock.openChatBoxFor(_converse, contact_jid);
+            const view = _converse.chatboxviews.get(contact_jid);
+            await mock.sendMessage(_converse, view, message);
+
+            const sel = '.chat-content .chat-msg:last img.chat-image';
+            const first = await u.waitUntil(() => sizzle(sel, view).pop());
+            expect(first.hasAttribute('crossorigin')).toBe(false);
+
+            first.dispatchEvent(new Event('error'));
+            const retried = await u.waitUntil(() => {
+                const img = sizzle(sel, view).pop();
+                return img?.getAttribute('crossorigin') === 'anonymous' ? img : null;
+            });
+            expect(retried.getAttribute('src')).toBe(message);
+
+            // The attempt that worked is kept when the body re-renders, so a
+            // reaction or a settings change doesn't turn the image back into a URL.
+            retried.dispatchEvent(new Event('load'));
+            const body = sizzle('.chat-content .chat-msg:last converse-chat-message-body', view).pop();
+            body.requestUpdate();
+            await body.updateComplete;
+            // The body draws the text until the media templates are ready, so
+            // wait for the image itself.
+            const rerendered = await u.waitUntil(() => sizzle(sel, view).pop());
+            expect(rerendered.getAttribute('crossorigin')).toBe('anonymous');
+
+            // When every attempt fails, the URL is shown as a link
+            sizzle(sel, view).pop().dispatchEvent(new Event('error'));
+            const link = await u.waitUntil(() => {
+                const a = sizzle('.chat-content .chat-msg:last .chat-msg__text a', view).pop();
+                return a && !a.classList.contains('chat-image__link') ? a : null;
+            });
+            expect(link.getAttribute('href')).toBe(message);
+            expect(sizzle(sel, view).length).toBe(0);
+        }),
+    );
 });
