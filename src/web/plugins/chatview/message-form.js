@@ -137,6 +137,9 @@ export default class MessageForm extends CustomElement {
         if (this._init) return this._init;
 
         const host = /** @type {HTMLElement} */ (this.querySelector('.chat-rich__editable'));
+        // Captured before the import: by the time the editor is created, WebKit
+        // may already have moved the focus away from the host.
+        const had_focus = host.contains(document.activeElement);
 
         const init = import('./lexical-editor.js').then((m) => {
             // Torn down while Lexical loaded. Attaching now would leave an editor that
@@ -152,9 +155,12 @@ export default class MessageForm extends CustomElement {
             const draft = this.model?.get('draft');
             if (draft) handle.setMarkdown(draft);
             // isaCloud: restore the text typed before the editor attached.
-            if (typed.trim()) {
-                handle.insertText(typed);
-                if (host.contains(document.activeElement)) handle.focus();
+            if (typed.trim()) handle.insertText(typed);
+            // Only restore the focus if it is still the composer's (or the
+            // browser dropped it to the body); don't steal it from a control
+            // the person moved to while Lexical was loading.
+            if (had_focus && (host.contains(document.activeElement) || document.activeElement === document.body)) {
+                handle.focus();
             }
 
             this.onChange();

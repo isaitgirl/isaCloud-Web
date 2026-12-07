@@ -85,10 +85,36 @@ describe('The Chat app keyboard shortcuts', function () {
             await mock.waitForRoster(_converse, 'current');
             const view = await mock.openChatBoxFor(_converse, 'mercutio@montague.lit');
             const form = await u.waitUntil(() => view.getBottomPanel()?.querySelector('converse-message-form'));
+            const message_form = /** @type {any} */ (form);
+            // The editor is created lazily, on the first focus.
+            expect(message_form._handle).toBeNull();
             expect(form.contains(document.activeElement)).toBe(false);
 
             focusComposer();
-            await u.waitUntil(() => form.contains(document.activeElement));
+            const handle = await u.waitUntil(() => message_form._handle);
+            // Focusing the plain host is not enough: the caret belongs to the
+            // Lexical root, which is created after it.
+            await u.waitUntil(() => document.activeElement === handle.editor.getRootElement());
+        }),
+    );
+
+    it(
+        'keeps the focus when WebKit drops it while the lazy editor loads',
+        mock.initConverse(converse, [], { auto_focus: false }, async (_converse) => {
+            await mock.waitForRoster(_converse, 'current');
+            const view = await mock.openChatBoxFor(_converse, 'mercutio@montague.lit');
+            const form = /** @type {any} */ (
+                await u.waitUntil(() => view.getBottomPanel()?.querySelector('converse-message-form'))
+            );
+            expect(form._handle).toBeNull();
+
+            // Focusing the host starts the editor; the blur simulates WebKit
+            // losing the focus while Lexical replaces the host's content.
+            form.focusInput();
+            form.querySelector('.chat-rich__editable').blur();
+
+            const handle = await u.waitUntil(() => form._handle);
+            await u.waitUntil(() => document.activeElement === handle.editor.getRootElement());
         }),
     );
 

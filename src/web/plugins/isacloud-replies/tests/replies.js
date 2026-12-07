@@ -886,8 +886,14 @@ describe('isaCloud replies (XEP-0461)', function () {
                     const info_rect = info.getBoundingClientRect();
                     const card_rect = card.getBoundingClientRect();
                     // Far right of the card, at its top corner, clear of the text.
+                    // Exact top even on a one-line citation, where a bottom
+                    // offset would make it look aligned to the base.
                     expect(card_rect.right - info_rect.right).toBeLessThanOrEqual(10);
-                    expect(info_rect.top).toBeLessThanOrEqual(card_rect.top + 10);
+                    expect(Math.abs(info_rect.top - card_rect.top - 3)).toBeLessThanOrEqual(1);
+                    // The `.fa` rule would otherwise paint the info icon pink.
+                    expect(getComputedStyle(info.querySelector('converse-icon')).color).toBe(
+                        getComputedStyle(info).color,
+                    );
                     const hit = document.elementFromPoint(
                         info_rect.left + info_rect.width / 2,
                         info_rect.top + info_rect.height / 2,

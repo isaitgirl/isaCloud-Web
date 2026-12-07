@@ -189,7 +189,12 @@
             }
             .chat-msg__reply-info {
                 position: absolute;
+                // Keep the button at the top even if another stylesheet still
+                // carries a `bottom` for it; a one-line card is short enough
+                // for that to look like bottom alignment.
                 top: 3px;
+                bottom: auto;
+                align-self: flex-start;
                 inset-inline-end: 4px;
                 display: inline-flex;
                 align-items: center;
@@ -213,6 +218,11 @@
                 &:focus-visible {
                     outline: 2px solid currentColor;
                     outline-offset: 1px;
+                }
+                // `.fa` sets the icon host to the secondary colour; keep it
+                // on the button's grey instead.
+                converse-icon {
+                    color: inherit;
                 }
                 converse-icon svg {
                     fill: currentColor;
