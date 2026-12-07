@@ -32,6 +32,55 @@ describe('The isaCloud diagnostics recorder', function () {
         expect(typeof app_start.unclean_start).toBe('boolean');
     });
 
+    it('adds a small XEP-0198 snapshot to the context', function () {
+        const spy = vi.spyOn(api.connection, 'get').mockReturnValue({
+            status: 'CONNECTED',
+            retry_info: { retries: 0 },
+            isType: (type) => type === 'websocket',
+            authenticated: () => true,
+            connected: () => true,
+            sm: {
+                enabled: true,
+                resumed: false,
+                state: { unacked: [{}, {}] },
+                _pendingResend: [{}],
+            },
+        });
+
+        try {
+            recorder.record('probe', {});
+            const entry = recorder.getEntries().at(-1);
+
+            expect(entry.ctx.sm_enabled).toBe(true);
+            expect(entry.ctx.sm_resumed).toBe(false);
+            expect(entry.ctx.sm_unacked).toBe(2);
+            expect(entry.ctx.sm_pending_resend).toBe(1);
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    it('does not throw when the connection has no stream management engine', function () {
+        const spy = vi.spyOn(api.connection, 'get').mockReturnValue({
+            status: 'DISCONNECTED',
+            isType: () => false,
+            authenticated: () => false,
+            connected: () => false,
+        });
+
+        try {
+            expect(() => recorder.record('probe', {})).not.toThrow();
+            const entry = recorder.getEntries().at(-1);
+
+            expect(entry.ctx.sm_enabled).toBeUndefined();
+            expect(entry.ctx.sm_resumed).toBeUndefined();
+            expect(entry.ctx.sm_unacked).toBeUndefined();
+            expect(entry.ctx.sm_pending_resend).toBeUndefined();
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
     it('drops DOM nodes, errors, functions, sensitive keys and long strings', function () {
         const element = document.createElement('div');
         const error = new Error('boom');

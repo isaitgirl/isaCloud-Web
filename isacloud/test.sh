@@ -43,6 +43,7 @@ MAIN_SPECS=(
     src/web/plugins/profile/tests/
     src/web/plugins/roomslist/tests/
     src/web/plugins/isacloud-appearance/tests/ # isaCloud: escolha do tema claro/escuro
+    src/web/plugins/isacloud-diagnostics/tests/ # isaCloud: diagnóstico de conexão e eventos de stream
     src/web/plugins/isacloud-shortcuts/tests/ # isaCloud: atalhos do teclado em Ajustes → Sobre
     src/web/plugins/isacloud-changelog/tests/ # isaCloud: novidades na lista
     src/web/plugins/isacloud-stickers/tests/ # isaCloud: figurinhas
@@ -68,6 +69,7 @@ MAIN_SPECS=(
 )
 
 HEADLESS_SPECS=(
+    src/headless/shared/connection/tests/ # isaCloud: cópias do XEP-0198 mantêm xmlns no Firefox
     src/headless/plugins/muc/tests/messages.js
     src/headless/plugins/muc/tests/muc.js
     src/headless/plugins/bookmarks/tests/bookmarks.js # isaCloud: autojoin escondido só para sala que não existe
