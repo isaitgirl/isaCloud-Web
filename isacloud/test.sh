@@ -32,6 +32,7 @@ MAIN_SPECS=(
     src/web/plugins/chatview/tests/omemo-warning.js # isaCloud: aviso de mensagem sem criptografia
     src/web/plugins/chatview/tests/message-bubbles.js # isaCloud: balões de mensagem
     src/web/plugins/chatview/tests/message-form.js # isaCloud: Shift+Enter quebra linha no compositor
+    src/web/apps/chat/tests/shortcuts.js # isaCloud: atalhos e foco do compositor
     src/web/plugins/chatview/tests/message-window.js # isaCloud: janela da lista de mensagens
     src/web/plugins/chatview/tests/retractions.js
     src/web/plugins/muc-views/tests/composer-panels.js
