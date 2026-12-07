@@ -2,7 +2,7 @@
 
 - **Versão:** `v15-55`
 - **Publicada em:** 2026-12-07
-- **Commit publicado:** `f52ec0dd8`
+- **Commit publicado:** `873d2bf47`
 - **Próximo build:** `56`
 
 O formato é `v15-<build>`. O build começa em **0** no primeiro commit do fork
