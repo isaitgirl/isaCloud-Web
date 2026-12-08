@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "v15-58",
+      "date": "08/12/2026",
+      "items": [
+        {
+          "title": "📦 Conversas arquivadas, lista mais limpa",
+          "text": "clique no ícone de arquivar ao lado de uma conversa para tirá-la da lista de Conversas, sem apagar nada. Ela fica guardada em Contatos, marcada como “Arquivado”, e volta sozinha quando chegar mensagem nova (no 1:1) ou quando você for mencionado (em grupo ou canal). Para trazer de volta na hora, use “Desarquivar” no menu da conversa em Contatos."
+        }
+      ]
+    },
+    {
       "version": "v15-57",
       "date": "08/12/2026",
       "items": [

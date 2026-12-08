@@ -7,6 +7,23 @@ A versão segue o formato `v15-<build>`. O build começa em **0** no primeiro
 commit do fork (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação**. A
 release atual fica registrada em [RELEASE-ISACLOUD.md](RELEASE-ISACLOUD.md).
 
+## v15-58 — 2026-12-08 (`9b48d46c2`)
+
+- `feat(isacloud)`: arquivar conversa na lista de Conversas. Ícone à direita da linha (1:1,
+  grupo e canal) tira a conversa dos recentes, marca como lida e desafixa; a linha fica sem
+  menu de ações, e o pin e o “Remover da lista” vão para o menu do cabeçalho. A conversa volta
+  com mensagem da outra pessoa (1:1) ou menção (grupo/canal), inclusive pelo histórico trazido
+  pelo MAM no boot; a menção é lida das `references` XEP-0372 ou do nick no corpo. O estado
+  fica no chatbox (`archived`/`archived_at`, `src/web/shared/chat/archive.js`), com a marca
+  d’água na última mensagem conhecida e o não-lido zerado como sinal ao vivo. Arquivar também
+  fecha a conversa da área aberta, como o Esc do compositor.
+- `feat(isacloud)`: a visão de Contatos mostra “Arquivado” (ícone e cinza médio) sob o nome em
+  contatos, não salvos, pedidos, “Notes to self”, grupos e canais, e “Desarquivar” nos menus.
+- `fix(isacloud)`: `&:hover &__x` no SCSS aninhado compilava para um descendente que nunca
+  casava; as regras da hora e do novo ícone foram reescritas.
+- `test`: specs de arquivar na lista, nos contatos e nas salas; suíte reduzida **837 + 110**,
+  `types:check`, lint e format; visual conferido em claro e escuro.
+
 ## v15-57 — 2026-12-08 (`d378a688e`)
 
 - `feat(isacloud)`: uma aba ativa por vez. Duas abas logadas dividem o IndexedDB, mas cada
