@@ -1,7 +1,9 @@
 import { __ } from 'i18n';
 import { _converse, api } from '@converse/headless';
 import { html } from 'lit';
+import { isArchived } from 'shared/chat/archive.js';
 import { getUnreadMsgsDisplay } from 'shared/chat/utils.js';
+import tplArchivedLabel from 'shared/chat/templates/archived-label.js';
 import { STATUSES } from '../constants.js';
 
 /**
@@ -61,6 +63,27 @@ export function tplDetailsButton(el) {
 }
 
 /**
+ * Brings an archived conversation back to the recent list. Only shown when the
+ * contact already has a chatbox and it is archived: a contact who was never
+ * talked to has nothing to unarchive.
+ * @param {import('../contactview').default} el
+ * @returns {import('lit').TemplateResult|undefined}
+ */
+export function tplUnarchiveButton(el) {
+    const chatbox = _converse.state.chatboxes?.get(el.model.get('jid'));
+    if (!isArchived(chatbox)) return;
+    return html`<a
+        class="dropdown-item unarchive-conversation"
+        role="button"
+        @click="${(ev) => el.unarchiveChat(ev)}"
+        title="${__('Unarchive')}"
+    >
+        <converse-icon class="fa fa-box-archive" size="1em"></converse-icon>
+        ${__('Unarchive')}
+    </a>`;
+}
+
+/**
  * @param {import('../contactview').default} el
  */
 export default (el) => {
@@ -86,9 +109,12 @@ export default (el) => {
         ? __('Click to chat with yourself')
         : __('Click to chat with %1$s (XMPP address: %2$s)', display_name, jid);
 
+    const unarchive = tplUnarchiveButton(el);
+    const archived = isArchived(_converse.state.chatboxes?.get(jid));
     const btns = [
         tplDetailsButton(el),
         ...(el.can_follow && !is_self ? [tplFollowButton(el)] : []),
+        ...(unarchive ? [unarchive] : []),
         ...(api.settings.get('allow_contact_removal') && !is_self ? [tplRemoveButton(el)] : []),
     ];
 
@@ -121,7 +147,12 @@ export default (el) => {
                 }
             </span>
             ${num_unread ? html`<span class="msgs-indicator badge">${num_unread}</span>` : ''}
-            <span class="contact-name contact-name--${show} ${num_unread ? 'unread-msgs' : ''}">${display_name}</span>
+            <span class="contact-name-block">
+                <span class="contact-name contact-name--${show} ${num_unread ? 'unread-msgs' : ''}"
+                    >${display_name}</span
+                >
+                ${archived ? tplArchivedLabel() : ''}
+            </span>
         </a>
         <span class="contact-actions">
             <converse-dropdown class="btn-group dropstart list-item-action" .items=${btns}></converse-dropdown>

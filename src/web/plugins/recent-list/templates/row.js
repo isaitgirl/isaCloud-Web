@@ -5,17 +5,7 @@
 import { html } from 'lit';
 import { u } from '@converse/headless';
 import { __ } from 'i18n';
-import {
-    canPin,
-    formatActivityTime,
-    formatUnreadCount,
-    getPreview,
-    getUnreadCount,
-    isNotesToSelf,
-    isPinned,
-    isUnread,
-    togglePin,
-} from '../utils.js';
+import { formatActivityTime, formatUnreadCount, getPreview, getUnreadCount, isPinned, isUnread } from '../utils.js';
 
 /** @param {Model} model */
 function isCurrentlyOpen(model) {
@@ -45,69 +35,6 @@ function tplUnreadBadge(model) {
 }
 
 /**
- * @param {Object} config
- * @param {string} config.text
- * @param {string} config.title
- * @param {string} config.icon_class
- * @param {string} [config.item_class] Extra class, for tests and styling.
- * @param {boolean} [config.disabled] Render the item inert, without a handler.
- * @param {(ev: Event) => void} [config.handler]
- */
-function tplMenuItem({ text, title, icon_class, item_class, disabled, handler }) {
-    const classes = ['dropdown-item', disabled ? 'disabled' : '', item_class ?? ''].filter(Boolean).join(' ');
-    if (disabled) {
-        return html`<a
-            class="${classes}"
-            role="button"
-            tabindex="-1"
-            aria-disabled="true"
-            title="${title}"
-            aria-label="${text}. ${title}"
-        >
-            <converse-icon aria-hidden="true" class="fa ${icon_class}" size="1em"></converse-icon>
-            ${text}
-        </a>`;
-    }
-    return html`<a class="${classes}" role="button" tabindex="0" title="${title}" @click=${handler}>
-        <converse-icon aria-hidden="true" class="fa ${icon_class}" size="1em"></converse-icon>
-        ${text}
-    </a>`;
-}
-
-/**
- * The pin/unpin entry of the row's menu. When the limit is reached, the entry
- * stays visible but disabled, so the user can see why it does nothing.
- * @param {Model} model
- */
-function tplPinMenuItem(model) {
-    if (isPinned(model)) {
-        return tplMenuItem({
-            text: __('Unpin from top'),
-            title: __('Unpin from top'),
-            icon_class: 'fa-thumbtack',
-            item_class: 'unpin-conversation',
-            handler: () => togglePin(model),
-        });
-    }
-    if (!canPin(model)) {
-        return tplMenuItem({
-            text: __('Pin to top'),
-            title: __('You can pin up to 3 conversations'),
-            icon_class: 'fa-thumbtack',
-            item_class: 'pin-conversation',
-            disabled: true,
-        });
-    }
-    return tplMenuItem({
-        text: __('Pin to top'),
-        title: __('Pin to top'),
-        icon_class: 'fa-thumbtack',
-        item_class: 'pin-conversation',
-        handler: () => togglePin(model),
-    });
-}
-
-/**
  * The pin indicator shown on the right of a pinned row. Pinned rows are marked
  * only by this icon; they stay in the single list.
  * @param {Model} model
@@ -127,31 +54,9 @@ function tplPinIndicator(model) {
  */
 export default function tplRecentRow(el, { model, kind, activity }) {
     const is_room = kind !== 'chat';
-    const is_notes = isNotesToSelf(model);
     const is_pinned = isPinned(model);
     const is_unread = isUnread(model);
     const preview = getPreview(model);
-    // The pin comes first, then the action that removes the row, if any.
-    const buttons = [tplPinMenuItem(model)];
-    if (is_room) {
-        buttons.push(
-            tplMenuItem({
-                text: __('Leave this groupchat'),
-                title: __('Leave this groupchat'),
-                icon_class: 'fa-sign-out-alt',
-                handler: () => el.leaveRoom(model),
-            }),
-        );
-    } else if (!is_notes) {
-        buttons.push(
-            tplMenuItem({
-                text: __('Remove from list'),
-                title: __('Remove from list'),
-                icon_class: 'fa-times',
-                handler: () => el.removeChat(model),
-            }),
-        );
-    }
 
     return html`<li
         class="recent-item ${is_pinned ? 'pinned' : ''} ${isCurrentlyOpen(model) ? 'open' : ''} ${is_unread ? 'unread' : ''} ${model.get('closed') ? 'closed' : ''}"
@@ -185,6 +90,14 @@ export default function tplRecentRow(el, { model, kind, activity }) {
                 ${tplPinIndicator(model)}
             </span>
         </a>
-        <converse-dropdown class="btn-group dropstart recent-item__action" .items=${buttons}></converse-dropdown>
+        <button
+            type="button"
+            class="recent-item__archive"
+            title="${__('Archive conversation')}"
+            aria-label="${__('Archive conversation')}"
+            @click=${(/** @type {Event} */ ev) => el.archive(ev, model)}
+        >
+            <converse-icon class="fa fa-box-archive" size="0.9em"></converse-icon>
+        </button>
     </li>`;
 }

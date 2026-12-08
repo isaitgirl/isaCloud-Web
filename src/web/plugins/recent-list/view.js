@@ -6,8 +6,8 @@
  * @license Mozilla Public License (MPLv2)
  */
 import { _converse, api, Model, u } from '@converse/headless';
-import { __ } from 'i18n';
 import { CHANGELOG_EVENT, changelog_state } from 'plugins/isacloud-changelog/state.js';
+import { archiveConversation, isArchived, unarchiveConversation } from 'shared/chat/archive.js';
 import { CustomElement } from 'shared/components/element.js';
 import tplRecentList from './templates/recent-list.js';
 import { isComposing } from 'utils/keyboard.js';
@@ -22,6 +22,7 @@ import {
     getLastActivity,
     getLastDisplayableMessage,
     hasConversationContent,
+    hasRevivingActivity,
     isConversation,
     isPinned,
     matchesFilter,
@@ -187,7 +188,15 @@ export class RecentList extends CustomElement {
     }
 
     refresh() {
-        getConversations().forEach((model) => this.cacheSummary(model));
+        const conversations = getConversations();
+        // An archived conversation comes back once qualified activity arrives:
+        // a new message in a 1:1 chat or a mention in a group/channel. Messages
+        // trigger a refresh, so this also reconciles after a reload, when the
+        // history is loaded from MAM.
+        conversations
+            .filter((model) => isArchived(model) && hasRevivingActivity(model))
+            .forEach((model) => unarchiveConversation(model));
+        conversations.forEach((model) => this.cacheSummary(model));
         if (this.search_active && this.search_scope === 'contacts') {
             this.search_contact_results = searchNames(this.search_query);
             if (this.search_selected >= this.search_contact_results.length) {
@@ -229,6 +238,7 @@ export class RecentList extends CustomElement {
     getItems() {
         const filter = this.model.get('filter');
         return getConversations()
+            .filter((model) => !isArchived(model))
             .filter((model) => isPinned(model) || hasConversationContent(model))
             .filter((model) => matchesFilter(model, filter))
             .map((model) => ({
@@ -634,19 +644,22 @@ export class RecentList extends CustomElement {
         api.trigger('openConversation', { view, jid: model.get('jid') });
     }
 
-    /** @param {import('@converse/headless').Model} model */
-    async removeChat(model) {
-        const confirmed = await api.confirm(__('Confirm'), __('Remove this conversation from the list?'));
-        if (confirmed) model.destroy();
-    }
-
-    /** @param {import('@converse/headless').Model} room */
-    async leaveRoom(room) {
-        const confirmed = await api.confirm(
-            __('Confirm'),
-            __('Are you sure you want to leave the groupchat %1$s?', room.getDisplayName()),
-        );
-        if (confirmed) room.close();
+    /**
+     * Archives a conversation, so it leaves the recent list and stays
+     * reachable from the contacts view. No confirmation: the row is easy to
+     * bring back and the archive state is local.
+     * @param {Event} ev
+     * @param {import('@converse/headless').Model} model
+     */
+    archive(ev, model) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        archiveConversation(model);
+        // The conversation leaves the list, so it also leaves the open area, as
+        // Escape in the composer does: a 1:1 chat keeps its draft and a room is
+        // only hidden, without leaving it.
+        u.safeSave(model, { hidden: true });
+        this.requestUpdate();
     }
 }
 

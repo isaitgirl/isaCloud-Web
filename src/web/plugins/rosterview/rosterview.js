@@ -25,6 +25,8 @@ export default class RosterView extends CustomElement {
         this.listenTo(_converse, 'rosterContactsFetched', () => this.requestUpdate());
         this.listenTo(presences, 'change:show', () => this.requestUpdate());
         this.listenTo(chatboxes, 'change:hidden', () => this.requestUpdate());
+        // The archived label of the "Notes to self" row hangs off the chatbox.
+        this.listenTo(chatboxes, 'change:archived', () => this.requestUpdate());
         this.listenTo(roster, 'add', () => this.requestUpdate());
         this.listenTo(roster, 'destroy', () => this.requestUpdate());
         this.listenTo(roster, 'remove', () => this.requestUpdate());

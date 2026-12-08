@@ -11,7 +11,7 @@ import { _converse, api, constants, converse } from '@converse/headless';
 import { __ } from 'i18n';
 import { isAltShift, isCtrlOrCmd } from 'plugins/rootview/shortcuts.js';
 import { t } from './search/i18n.js';
-import { canPin, isConversation, isPinned, togglePin } from './utils.js';
+import { canPin, isConversation, isNotesToSelf, isPinned, togglePin } from './utils.js';
 import './view.js';
 
 const { PRIVATE_CHAT_TYPE } = constants;
@@ -77,14 +77,15 @@ converse.plugins.add('converse-recent-list', {
         });
 
         // The conversation's own header menu exposes the same pin, so the
-        // user can pin it without going back to the list.
+        // user can pin it without going back to the list. A 1:1 chat also
+        // keeps "Remove from list" there, now that rows have no actions menu.
         api.listen.on('getHeadingButtons', (view, buttons) => {
             const model = view.model;
             if (!model || !isConversation(model)) return buttons;
 
             const pinned = isPinned(model);
             const can_pin = canPin(model);
-            const button = {
+            const pin_button = {
                 'a_class': pinned ? 'unpin-conversation' : 'pin-conversation',
                 'handler': (ev) => {
                     ev?.preventDefault?.();
@@ -101,11 +102,33 @@ converse.plugins.add('converse-recent-list', {
                 'standalone': false,
                 'disabled': !pinned && !can_pin,
             };
+
+            const extra = [pin_button];
+            if (model.get('type') === PRIVATE_CHAT_TYPE && !isNotesToSelf(model)) {
+                extra.push({
+                    'a_class': 'remove-from-list',
+                    'handler': async (ev) => {
+                        ev?.preventDefault?.();
+                        const confirmed = await api.confirm(
+                            __('Confirm'),
+                            __('Remove this conversation from the list?'),
+                        );
+                        if (confirmed) model.destroy();
+                    },
+                    'i18n_text': __('Remove from list'),
+                    'i18n_title': __('Remove from list'),
+                    'icon_class': 'fa-times',
+                    'name': 'remove-from-list',
+                    'standalone': false,
+                    'disabled': false,
+                });
+            }
+
             const names = buttons.map((b) => b.name);
             const close_idx = names.indexOf('close');
             const leave_idx = names.indexOf('signout');
             const idx = close_idx > -1 ? close_idx : leave_idx;
-            return idx > -1 ? [...buttons.slice(0, idx), button, ...buttons.slice(idx)] : [...buttons, button];
+            return idx > -1 ? [...buttons.slice(0, idx), ...extra, ...buttons.slice(idx)] : [...buttons, ...extra];
         });
 
         // A group (not a channel) takes the 1:1 chats' colour, as in the list.

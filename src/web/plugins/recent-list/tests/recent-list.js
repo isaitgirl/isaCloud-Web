@@ -61,24 +61,30 @@ const toggleView = () =>
     );
 
 /**
- * The labels of the actions in a row's dropdown menu.
- * @param {Element} row
+ * The labels of the actions in a conversation header's dropdown menu.
+ * @param {Element} view
  */
-const rowActions = (row) =>
-    Array.from(row.querySelectorAll('converse-dropdown .dropdown-item')).map((el) =>
+const headerActions = (view) =>
+    Array.from(view.querySelectorAll('.chatbox-title__buttons converse-dropdown .dropdown-item')).map((el) =>
         el.textContent.replace(/\s+/g, ' ').trim(),
     );
 
 /**
- * Clicks "Pin to top" or "Unpin from top" in a row's menu and waits for the
- * row to show the result.
+ * Clicks "Pin to top" or "Unpin from top" in a conversation's header menu and
+ * waits for the row to show the result. Rows have no actions menu of their own.
  * @param {any} _converse
  * @param {string} jid
  * @param {'pin'|'unpin'} action
  */
 async function setPinned(_converse, jid, action) {
+    await mock.waitUntilBlocklistInitialized(_converse);
     const selector = action === 'pin' ? '.pin-conversation' : '.unpin-conversation';
-    const action_el = await u.waitUntil(() => rowOf(currentList(_converse), jid)?.querySelector(selector));
+    // Only the conversation shown in the open area has a header to click, so
+    // bring it back first.
+    const model = await u.waitUntil(() => _converse.state.chatboxes.get(jid));
+    model.maybeShow(true);
+    const view = await u.waitUntil(() => _converse.chatboxviews.get(jid));
+    const action_el = await u.waitUntil(() => view.querySelector(`.chatbox-title__buttons ${selector}`));
     action_el.click();
     await u.waitUntil(() => {
         const row = rowOf(currentList(_converse), jid);
@@ -518,30 +524,42 @@ describe('The "Notes to self" conversation', function () {
     );
 
     it(
-        'has a pin action but no "Remove from list" menu, unlike other 1:1 chats',
+        'has "Remove from list" in the conversation header, but not in Notes to self',
         mock.initConverse(converse, ['chatBoxesFetched'], NOTES_SETTINGS, async function (_converse) {
             await mock.waitForRoster(_converse, 'current', 1);
+            await mock.waitUntilBlocklistInitialized(_converse);
             const contact_jid = mock.getContactJID(0);
             await mock.openChatBoxFor(_converse, contact_jid);
             await _converse.handleMessageStanza(mock.createChatMessage(_converse, contact_jid, 'Oi'));
 
             await openNotesToSelfChat(_converse);
             await _converse.handleMessageStanza(mock.createChatMessage(_converse, _converse.bare_jid, 'Uma nota'));
+            await getRecentList(_converse);
 
-            const list = await getRecentList(_converse);
-            const self_jid = _converse.bare_jid;
-            await u.waitUntil(
-                () =>
-                    rowOf(list, self_jid)?.querySelector('.pin-conversation') &&
-                    rowOf(list, contact_jid)?.querySelector('.pin-conversation'),
-            );
-            const self_row = rowOf(list, self_jid);
-            const contact_row = rowOf(list, contact_jid);
-            expect(self_row.querySelector('converse-dropdown')).not.toBeNull();
-            expect(rowActions(self_row)).toContain('Pin to top');
-            expect(rowActions(self_row)).not.toContain('Remove from list');
-            expect(rowActions(contact_row)).toContain('Remove from list');
-            expect(rowActions(contact_row)).toContain('Pin to top');
+            // The header only exists while its conversation is shown, and
+            // showing one hides the other, so each menu is read in turn.
+            _converse.state.chatboxes.get(contact_jid).maybeShow(true);
+            const contact_view = await u.waitUntil(() => _converse.chatboxviews.get(contact_jid));
+            await u.waitUntil(() => contact_view.querySelector('.chatbox-title__buttons .remove-from-list'));
+            expect(headerActions(contact_view)).toContain('Remove from list');
+            expect(headerActions(contact_view)).toContain('Pin to top');
+
+            _converse.state.chatboxes.get(_converse.bare_jid).maybeShow(true);
+            const notes_view = await u.waitUntil(() => _converse.chatboxviews.get(_converse.bare_jid));
+            await u.waitUntil(() => notes_view.querySelector('.chatbox-title__buttons .pin-conversation'));
+            expect(headerActions(notes_view)).toContain('Pin to top');
+            expect(headerActions(notes_view)).not.toContain('Remove from list');
+
+            // Picking it, after the confirmation, removes the 1:1 conversation.
+            _converse.state.chatboxes.get(contact_jid).maybeShow(true);
+            const shown_view = await u.waitUntil(() => {
+                const view = _converse.chatboxviews.get(contact_jid);
+                return view?.querySelector('.chatbox-title__buttons .remove-from-list') ? view : null;
+            });
+            vi.spyOn(_converse.api, 'confirm').mockResolvedValue(true);
+            shown_view.querySelector('.chatbox-title__buttons .remove-from-list').click();
+            await u.waitUntil(() => !_converse.state.chatboxes.get(contact_jid));
+            expect(_converse.api.confirm).toHaveBeenCalled();
         }),
     );
 
@@ -586,9 +604,12 @@ describe('Pinning conversations in the recent list', function () {
             // The room's message is more recent, so it is on top.
             expect(rowJIDs(list)).toEqual([LOUNGE, contact_jid]);
 
-            const pin_action = await u.waitUntil(() =>
-                rowOf(currentList(_converse), contact_jid)?.querySelector('.pin-conversation'),
-            );
+            // The room was opened last, so the chat has to be shown again to
+            // have a header. The header's menu waits for the blocklist query.
+            await mock.waitUntilBlocklistInitialized(_converse);
+            _converse.state.chatboxes.get(contact_jid).maybeShow(true);
+            const view = await u.waitUntil(() => _converse.chatboxviews.get(contact_jid));
+            const pin_action = await u.waitUntil(() => view.querySelector('.chatbox-title__buttons .pin-conversation'));
             expect(pin_action.textContent.trim()).toBe('Pin to top');
 
             await pin(_converse, contact_jid);
@@ -598,8 +619,7 @@ describe('Pinning conversations in the recent list', function () {
             expect(pinned_row.classList.contains('pinned')).toBe(true);
             expect(pinned_row.querySelector('.recent-item__pin')).not.toBeNull();
             expect(_converse.state.chatboxes.get(contact_jid).get('pinned_order')).toBeGreaterThan(0);
-            expect(pinned_row.querySelector('.pin-conversation')).toBeNull();
-            expect(pinned_row.querySelector('.unpin-conversation').textContent.trim()).toBe('Unpin from top');
+            await u.waitUntil(() => view.querySelector('.chatbox-title__buttons .unpin-conversation'));
 
             await unpin(_converse, contact_jid);
             const unpinned_row = rowOf(currentList(_converse), contact_jid);
@@ -607,7 +627,7 @@ describe('Pinning conversations in the recent list', function () {
             expect(unpinned_row.querySelector('.recent-item__pin')).toBeNull();
             expect(_converse.state.chatboxes.get(contact_jid).get('pinned_order') > 0).toBe(false);
             expect(rowJIDs(currentList(_converse))).toEqual([LOUNGE, contact_jid]);
-            expect(unpinned_row.querySelector('.pin-conversation')).not.toBeNull();
+            await u.waitUntil(() => view.querySelector('.chatbox-title__buttons .pin-conversation'));
         }),
     );
 
@@ -661,7 +681,7 @@ describe('Pinning conversations in the recent list', function () {
     );
 
     it(
-        'pins a groupchat and "Notes to self", which has no "Remove from list" action',
+        'pins a groupchat and "Notes to self" from their headers',
         mock.initConverse(converse, ['chatBoxesFetched'], NOTES_SETTINGS, async function (_converse) {
             await mock.waitForRoster(_converse, 'current', 1);
             const room = await mock.openAndEnterMUC(_converse, LOUNGE, 'romeo');
@@ -676,12 +696,13 @@ describe('Pinning conversations in the recent list', function () {
             await u.waitUntil(() => rowJIDs(list).length === 2);
             expect(rowJIDs(list).sort()).toEqual([LOUNGE, self_jid].sort());
 
-            const notes_row = await u.waitUntil(() => {
-                const row = rowOf(list, self_jid);
-                return row?.querySelector('.pin-conversation') ? row : null;
-            });
-            expect(rowActions(notes_row)).toContain('Pin to top');
-            expect(rowActions(notes_row)).not.toContain('Remove from list');
+            // Opening the controlbox hid the conversation, so show it again to
+            // read its header.
+            _converse.state.chatboxes.get(self_jid).maybeShow(true);
+            const notes_view = await u.waitUntil(() => _converse.chatboxviews.get(self_jid));
+            await u.waitUntil(() => notes_view.querySelector('.chatbox-title__buttons .pin-conversation'));
+            expect(headerActions(notes_view)).toContain('Pin to top');
+            expect(headerActions(notes_view)).not.toContain('Remove from list');
 
             await pin(_converse, LOUNGE);
             await pin(_converse, self_jid);
@@ -691,11 +712,9 @@ describe('Pinning conversations in the recent list', function () {
                 const row = rowOf(current, jid);
                 expect(row.classList.contains('pinned')).toBe(true);
                 expect(row.querySelector('.recent-item__pin')).not.toBeNull();
-                expect(row.querySelector('.unpin-conversation')).not.toBeNull();
             }
             // The room was pinned first, so it stays above Notes to self.
             expect(rowJIDs(current).slice(0, 2)).toEqual([LOUNGE, self_jid]);
-            expect(rowActions(rowOf(current, self_jid))).not.toContain('Remove from list');
         }),
     );
 
@@ -744,13 +763,7 @@ describe('Pinning conversations in the recent list', function () {
             for (const jid of jids.slice(0, 3)) await pin(_converse, jid);
 
             const unpinned_jid = jids[3];
-            const pin_action = await u.waitUntil(() =>
-                rowOf(currentList(_converse), unpinned_jid)?.querySelector('.pin-conversation'),
-            );
-            expect(pin_action.classList.contains('disabled')).toBe(true);
-            expect(pin_action.getAttribute('aria-disabled')).toBe('true');
-            expect(Number(getComputedStyle(pin_action).opacity)).toBeLessThan(1);
-
+            _converse.state.chatboxes.get(unpinned_jid).maybeShow(true);
             const view = await u.waitUntil(() => _converse.chatboxviews.get(unpinned_jid));
             const header_pin = await u.waitUntil(() => view.querySelector('.chatbox-title__buttons .pin-conversation'));
             expect(header_pin.classList.contains('disabled')).toBe(true);
@@ -758,7 +771,6 @@ describe('Pinning conversations in the recent list', function () {
             expect(Number(getComputedStyle(header_pin).opacity)).toBeLessThan(1);
 
             // A disabled pin does nothing.
-            pin_action.click();
             header_pin.click();
             await sleep(50);
             expect(_converse.state.chatboxes.get(unpinned_jid).get('pinned_order') > 0).toBe(false);
@@ -844,6 +856,338 @@ describe('Pinning conversations in the recent list', function () {
 
             await unpin(_converse, LOUNGE);
             await u.waitUntil(() => !rowJIDs(currentList(_converse)).includes(LOUNGE));
+        }),
+    );
+});
+
+describe('Archiving conversations in the recent list', function () {
+    /**
+     * Opens a 1:1 chat, a group and a channel, each with one message.
+     * @param {any} _converse
+     */
+    async function openThreeKinds(_converse) {
+        await mock.waitForRoster(_converse, 'current', 1);
+        const contact_jid = mock.getContactJID(0);
+        await mock.openChatBoxFor(_converse, contact_jid);
+        await _converse.handleMessageStanza(mock.createChatMessage(_converse, contact_jid, 'Oi'));
+
+        const group = await mock.openAndEnterMUC(_converse, LOUNGE, 'romeo');
+        group.features.set({ membersonly: true, nonanonymous: true });
+        await group.handleMessageStanza(mucMessage(LOUNGE, 'capulet', 'Bem-vindo'));
+
+        const channel = await mock.openAndEnterMUC(_converse, GARDEN, 'romeo');
+        channel.features.set({ membersonly: false, publicroom: true });
+        await channel.handleMessageStanza(mucMessage(GARDEN, 'capulet', 'Bem-vindo'));
+
+        return { contact_jid, group, channel };
+    }
+
+    /**
+     * Clicks the archive button of a row and waits for it to leave the list.
+     * @param {any} _converse
+     * @param {string} jid
+     */
+    async function archiveRow(_converse, jid) {
+        const button = await u.waitUntil(() =>
+            rowOf(currentList(_converse), jid)?.querySelector('.recent-item__archive'),
+        );
+        button.click();
+        await u.waitUntil(() => !rowOf(currentList(_converse), jid));
+    }
+
+    it(
+        'shows the archive button on 1:1, group and channel rows',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            const { contact_jid } = await openThreeKinds(_converse);
+
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowJIDs(list).length === 3);
+            for (const jid of [contact_jid, LOUNGE, GARDEN]) {
+                const button = rowOf(list, jid).querySelector('.recent-item__archive');
+                expect(button).not.toBeNull();
+                expect(button.getAttribute('title')).toBe('Archive conversation');
+                expect(button.getAttribute('aria-label')).toBe('Archive conversation');
+                expect(button.querySelector('converse-icon.fa-box-archive')).not.toBeNull();
+            }
+        }),
+    );
+
+    it(
+        'shows only the archive button on the row, without the old actions menu',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            const { contact_jid } = await openThreeKinds(_converse);
+
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowJIDs(list).length === 3);
+            for (const jid of [contact_jid, LOUNGE, GARDEN]) {
+                const row = rowOf(list, jid);
+                expect(row.querySelector('.recent-item__archive')).not.toBeNull();
+                expect(row.querySelector('.recent-item__action')).toBeNull();
+                expect(row.querySelector('converse-dropdown')).toBeNull();
+            }
+        }),
+    );
+
+    it(
+        'closes the conversation shown in the open area when it is archived',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 1);
+            const contact_jid = mock.getContactJID(0);
+            await mock.openChatBoxFor(_converse, contact_jid);
+            await _converse.handleMessageStanza(mock.createChatMessage(_converse, contact_jid, 'Oi'));
+            const model = _converse.state.chatboxes.get(contact_jid);
+
+            await getRecentList(_converse);
+            expect(document.querySelector('.chat-placeholder')).toBeNull();
+
+            await archiveRow(_converse, contact_jid);
+
+            // Hiding, not closing: the chatbox stays, ready for when it comes back.
+            await u.waitUntil(() => model.get('hidden') === true);
+            expect(_converse.state.chatboxes.get(contact_jid)).toBe(model);
+            expect(model.get('closed')).toBeFalsy();
+            await u.waitUntil(() => document.querySelector('.chat-placeholder'));
+        }),
+    );
+
+    it(
+        'removes an archived conversation from the recent list and from every filter',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            const { contact_jid } = await openThreeKinds(_converse);
+
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowJIDs(list).length === 3);
+            for (const jid of [contact_jid, LOUNGE, GARDEN]) await archiveRow(_converse, jid);
+            expect(rowJIDs(currentList(_converse))).toEqual([]);
+
+            for (const label of ['Unread chats', 'Contacts', 'Groups', 'Channels']) {
+                chip(currentList(_converse), label).click();
+                await u.waitUntil(() => chip(currentList(_converse), label).getAttribute('aria-pressed') === 'true');
+                expect(rowJIDs(currentList(_converse))).toEqual([]);
+                chip(currentList(_converse), label).click();
+                await u.waitUntil(() => chip(currentList(_converse), label).getAttribute('aria-pressed') === 'false');
+            }
+        }),
+    );
+
+    it(
+        'marks a 1:1 conversation as read when it is archived',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 1);
+            const contact_jid = mock.getContactJID(0);
+            await mock.openChatBoxFor(_converse, contact_jid);
+            await _converse.handleMessageStanza(mock.createChatMessage(_converse, contact_jid, 'Oi'));
+            const model = _converse.state.chatboxes.get(contact_jid);
+            model.set('num_unread', 3);
+
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowOf(list, contact_jid)?.querySelector('.recent-item__unread'));
+            await archiveRow(_converse, contact_jid);
+
+            expect(model.get('num_unread')).toBe(0);
+            expect(model.get('archived')).toBe(true);
+        }),
+    );
+
+    it(
+        'clears the unread counters when a room is archived',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            const room = await mock.openAndEnterMUC(_converse, LOUNGE, 'romeo');
+            await room.handleMessageStanza(mucMessage(LOUNGE, 'capulet', 'Bem-vindo'));
+
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowJIDs(list).includes(LOUNGE));
+            room.set({ num_unread: 2, num_unread_general: 5, has_activity: true });
+
+            await archiveRow(_converse, LOUNGE);
+            expect(room.get('num_unread')).toBe(0);
+            expect(room.get('num_unread_general')).toBe(0);
+            expect(room.get('has_activity')).toBe(false);
+        }),
+    );
+
+    it(
+        'unpins a conversation when it is archived',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 1);
+            const contact_jid = mock.getContactJID(0);
+            await mock.openChatBoxFor(_converse, contact_jid);
+            await _converse.handleMessageStanza(mock.createChatMessage(_converse, contact_jid, 'Oi'));
+
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowJIDs(list).includes(contact_jid));
+            await pin(_converse, contact_jid);
+            const model = _converse.state.chatboxes.get(contact_jid);
+            expect(model.get('pinned_order')).toBeGreaterThan(0);
+
+            await archiveRow(_converse, contact_jid);
+            expect(model.get('pinned_order')).toBe(0);
+        }),
+    );
+
+    it(
+        'brings a 1:1 conversation back on a new message and keeps it there after being read',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 1);
+            const contact_jid = mock.getContactJID(0);
+            await mock.openChatBoxFor(_converse, contact_jid);
+            await _converse.handleMessageStanza(mock.createChatMessage(_converse, contact_jid, 'Oi'));
+
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowJIDs(list).includes(contact_jid));
+            await archiveRow(_converse, contact_jid);
+            const model = _converse.state.chatboxes.get(contact_jid);
+            expect(model.get('archived')).toBe(true);
+
+            await sleep(5);
+            await _converse.handleMessageStanza(mock.createChatMessage(_converse, contact_jid, 'Nova mensagem'));
+            await u.waitUntil(() => rowJIDs(currentList(_converse)).includes(contact_jid));
+            expect(model.get('archived')).toBe(false);
+
+            // Reading it (which zeroes the counter) does not send it away again.
+            model.set('num_unread', 0);
+            currentList(_converse).model.save({ filter: 'contacts' });
+            await u.waitUntil(() => rowJIDs(currentList(_converse)).includes(contact_jid));
+            currentList(_converse).model.save({ filter: 'all' });
+            await u.waitUntil(() => rowJIDs(currentList(_converse)).includes(contact_jid));
+            expect(model.get('archived')).toBe(false);
+        }),
+    );
+
+    it(
+        'does not bring an archived conversation back on a message of our own',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 1);
+            const contact_jid = mock.getContactJID(0);
+            await mock.openChatBoxFor(_converse, contact_jid);
+            await _converse.handleMessageStanza(mock.createChatMessage(_converse, contact_jid, 'Oi'));
+
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowJIDs(list).includes(contact_jid));
+            await archiveRow(_converse, contact_jid);
+
+            // Reopening the archived chat, as from the contacts view, and
+            // writing in it does not bring it back to the recent list.
+            const model = _converse.state.chatboxes.get(contact_jid);
+            model.maybeShow(true);
+            const shown = await u.waitUntil(() => _converse.chatboxviews.get(contact_jid));
+            await mock.sendMessage(_converse, shown, 'Minha resposta');
+            await sleep(100);
+
+            expect(model.get('archived')).toBe(true);
+            expect(rowJIDs(currentList(_converse))).not.toContain(contact_jid);
+        }),
+    );
+
+    it(
+        'does not bring an archived group or channel back on a general message',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            const room = await mock.openAndEnterMUC(_converse, LOUNGE, 'romeo');
+            await room.handleMessageStanza(mucMessage(LOUNGE, 'capulet', 'Bem-vindo'));
+
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowJIDs(list).includes(LOUNGE));
+            await archiveRow(_converse, LOUNGE);
+
+            await sleep(5);
+            await room.handleMessageStanza(mucMessage(LOUNGE, 'capulet', 'Bom dia a todos'));
+            await sleep(100);
+
+            expect(room.get('archived')).toBe(true);
+            expect(rowJIDs(currentList(_converse))).not.toContain(LOUNGE);
+        }),
+    );
+
+    it(
+        'brings an archived group or channel back on a mention',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            const { group, channel } = await openThreeKinds(_converse);
+
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowJIDs(list).length === 3);
+            await archiveRow(_converse, LOUNGE);
+            await archiveRow(_converse, GARDEN);
+
+            // The group mentions by nickname in the body...
+            await sleep(5);
+            await group.handleMessageStanza(mucMessage(LOUNGE, 'capulet', 'Oi romeo, tudo bem?'));
+            await u.waitUntil(() => rowJIDs(currentList(_converse)).includes(LOUNGE));
+            expect(group.get('archived')).toBe(false);
+
+            // ...and the channel through an XEP-0372 mention reference.
+            await sleep(5);
+            const mention = stx`
+                <message from="${GARDEN}/capulet"
+                         id="${u.getUniqueId()}"
+                         to="romeo@montague.lit"
+                         type="groupchat"
+                         xmlns="jabber:client">
+                    <body>Oi romeo</body>
+                    <reference xmlns="urn:xmpp:reference:0" type="mention" begin="3" end="8"/>
+                </message>`;
+            await channel.handleMessageStanza(mention);
+            await u.waitUntil(() => rowJIDs(currentList(_converse)).includes(GARDEN));
+            expect(channel.get('archived')).toBe(false);
+        }),
+    );
+
+    it(
+        'does not bring an archived conversation back from history older than the archive',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 1);
+            const contact_jid = mock.getContactJID(0);
+            await mock.openChatBoxFor(_converse, contact_jid);
+            await _converse.handleMessageStanza(mock.createChatMessage(_converse, contact_jid, 'Mensagem antiga'));
+
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowJIDs(list).includes(contact_jid));
+            await archiveRow(_converse, contact_jid);
+            const model = _converse.state.chatboxes.get(contact_jid);
+
+            // A re-render must not revive the conversation from its history.
+            list.querySelector('.recent-list__contacts-btn').click();
+            await u.waitUntil(() => currentList(_converse).querySelector('converse-roster'));
+            currentList(_converse).querySelector('.recent-list__back').click();
+            await u.waitUntil(() => currentList(_converse).querySelector('.recent-list__filters'));
+            expect(model.get('archived')).toBe(true);
+            expect(rowOf(currentList(_converse), contact_jid)).toBeNull();
+
+            // Even a new message is ignored when it predates the watermark. The
+            // chat is shown, so the message does not count as unread either.
+            model.save({ archived_at: Date.now() + 60_000 });
+            model.maybeShow(true);
+            await u.waitUntil(() => _converse.chatboxviews.get(contact_jid));
+            await _converse.handleMessageStanza(mock.createChatMessage(_converse, contact_jid, 'Ainda antiga'));
+            await sleep(100);
+            expect(model.get('archived')).toBe(true);
+            expect(rowOf(currentList(_converse), contact_jid)).toBeNull();
+        }),
+    );
+
+    it(
+        'saves the archive state on the chatbox, so it survives a re-render',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 1);
+            const contact_jid = mock.getContactJID(0);
+            await mock.openChatBoxFor(_converse, contact_jid);
+            await _converse.handleMessageStanza(mock.createChatMessage(_converse, contact_jid, 'Oi'));
+
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowJIDs(list).includes(contact_jid));
+            await archiveRow(_converse, contact_jid);
+
+            const model = _converse.state.chatboxes.get(contact_jid);
+            expect(model.get('archived')).toBe(true);
+            expect(model.get('archived_at')).toBeGreaterThan(0);
+            expect(Number.isFinite(model.get('archived_at'))).toBe(true);
+
+            list.querySelector('.recent-list__contacts-btn').click();
+            await u.waitUntil(() => currentList(_converse).querySelector('converse-roster'));
+            currentList(_converse).querySelector('.recent-list__back').click();
+            await u.waitUntil(() => currentList(_converse).querySelector('.recent-list__filters'));
+
+            expect(model.get('archived')).toBe(true);
+            expect(rowOf(currentList(_converse), contact_jid)).toBeNull();
         }),
     );
 });
