@@ -54,6 +54,7 @@ MAIN_SPECS=(
     src/web/plugins/isacloud-replies/tests/ # isaCloud: respostas (XEP-0461)
     src/web/plugins/isacloud-schedule/tests/ # isaCloud: mensagem agendada
     src/web/plugins/isacloud-update/tests/ # isaCloud: aviso de nova versão
+    src/web/plugins/isacloud-single-tab/tests/ # isaCloud: uma aba ativa por vez
     src/web/plugins/chatview/tests/replies.js # isaCloud: núcleo das respostas
     src/web/plugins/muc-views/tests/replies.js # isaCloud: respostas em grupo
     src/web/plugins/muc-views/tests/muc-messages.js
