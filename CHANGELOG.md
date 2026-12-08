@@ -7,7 +7,7 @@ A versão segue o formato `v15-<build>`. O build começa em **0** no primeiro
 commit do fork (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação**. A
 release atual fica registrada em [RELEASE-ISACLOUD.md](RELEASE-ISACLOUD.md).
 
-## Preparação da próxima release
+## v15-56 — 2026-12-08 (`21b52b411`)
 
 - `chore(upstream)`: merge do `upstream/master` até `c8591e999e` (48 commits desde
   `89d5b484f4`). Modais viram `<dialog>` nativo (eventos `converse:modal:*`,

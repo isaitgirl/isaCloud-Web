@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "v15-56",
+      "date": "08/12/2026",
+      "items": [
+        {
+          "title": "✨ Janelas e menus mais modernos",
+          "text": "as janelas fecham com um clique fora delas (ou com o voltar do celular), os menus ficam sempre por cima de tudo e o “Reagir” virou uma barrinha flutuante. No perfil de quem está no canal, dá para copiar o endereço com um toque."
+        }
+      ]
+    },
+    {
       "version": "v15-55",
       "date": "07/12/2026",
       "items": [
