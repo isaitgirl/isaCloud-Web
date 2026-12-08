@@ -63,6 +63,9 @@ class RosterContact extends ModelWithVCard(ColorAwareModel(Model)) {
         const jid = this.get('jid');
         await api.waitUntil('presencesInitialized');
         const { presences } = _converse.state;
+        // isaCloud: a presence created while the cached ones are still being
+        // fetched is dropped from the collection when the fetch ends.
+        await presences.initialized;
         this.presence = presences.get(jid) || presences.create({ jid });
     }
 

@@ -382,4 +382,39 @@ describe("A contact's cached presence", function () {
             expect(await api.presences.get('stranger@montague.lit')).toBeUndefined();
         }),
     );
+
+    // isaCloud: in a new tab, the contacts loaded from the cache asked for their
+    // presence while the cached presences were fetched. The fetch then set the
+    // collection to what the store held, which dropped their presence: it was no
+    // longer stored, and each change failed with a "url" error.
+    it(
+        'stays in the stored collection when it is created while the cached presences are fetched',
+        mock.initConverse(converse, [], {}, async (_converse) => {
+            const { api } = _converse;
+            await mock.waitForRoster(_converse, 'current');
+            const contact_jid = mock.cur_names[2].replace(/ /g, '.').toLowerCase() + '@montague.lit';
+            const contact = await api.contacts.get(contact_jid);
+
+            // What the store of a new tab returns: other presences, written by
+            // earlier saves, but not this contact's, whose save is still pending.
+            const { Presences } = _converse.exports;
+            const spy = vi.spyOn(Presences.prototype, 'fetch').mockImplementation(function (options) {
+                setTimeout(() => {
+                    this.set([{ jid: 'other@montague.lit' }]);
+                    options.success();
+                }, 0);
+            });
+            const presences = new Presences();
+            _converse.state.presences = presences;
+            spy.mockRestore();
+
+            await contact.setPresence();
+            await presences.initialized;
+
+            expect(contact.presence.collection).toBe(presences);
+            expect(presences.get(contact_jid)).toBe(contact.presence);
+            // Without a store, the save rejects with the "url" error.
+            await contact.presence.save({ presence: 'online' }, { promise: true });
+        }),
+    );
 });
