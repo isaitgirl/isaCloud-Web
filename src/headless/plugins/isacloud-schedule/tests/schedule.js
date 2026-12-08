@@ -291,26 +291,21 @@ describe('Scheduled messages (urn:isacloud:schedule:0)', function () {
             init(async function (_converse) {
                 const { api } = _converse;
                 const chat = await openContactChat(_converse);
-                api.listen.on('createMessageStanza', (c, data) => {
+                api.listen.on('createMessageStanza', (_c, data) => {
                     data.stanza
                         .cnode(stx`<encrypted xmlns="urn:xmpp:omemo:2"><payload>AAAA</payload></encrypted>`)
                         .root();
                     data.stanza.cnode(stx`<store xmlns="urn:xmpp:hints"/>`).root();
-                    data.stanza
-                        .cnode(stx`<encryption xmlns="urn:xmpp:eme:0" namespace="urn:xmpp:omemo:2"/>`)
-                        .root();
+                    data.stanza.cnode(stx`<encryption xmlns="urn:xmpp:eme:0" namespace="urn:xmpp:omemo:2"/>`).root();
                     return data;
                 });
 
                 const conn = api.connection.get();
                 const promise = api.schedule.create(chat, 'Cifrada', new Date(Date.now() + 60000));
                 const iq = await u.waitUntil(() =>
-                    conn.IQ_stanzas
-                        .filter(
-                            (s) =>
-                                s.querySelector('schedule forwarded > message > body')?.textContent === 'Cifrada',
-                        )
-                        .pop(),
+                    conn.IQ_stanzas.filter(
+                        (s) => s.querySelector('schedule forwarded > message > body')?.textContent === 'Cifrada',
+                    ).pop(),
                 );
 
                 // The IQ carries the stanza that was actually built, with the

@@ -109,7 +109,9 @@
         }
     }
 
-    .modal-body {
+    // With `.modal` in the selector, it outweighs the shared side margin that
+    // Converse gives every modal body, so the card keeps its own 20px.
+    .modal .modal-body {
         padding: 10px 20px 16px;
     }
     .modal-footer {

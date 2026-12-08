@@ -27,7 +27,7 @@ export default class PollModal extends BaseModal {
             hide_results: false,
         });
         this.addEventListener(
-            'shown.bs.modal',
+            'converse:modal:shown',
             () => /** @type {HTMLInputElement} */ (this.querySelector('input[name="poll-title"]'))?.focus(),
             false,
         );
@@ -39,7 +39,7 @@ export default class PollModal extends BaseModal {
 
     renderModalFooter() {
         return html`<div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">${t('Cancel')}</button>
+            <button type="button" class="btn btn-secondary" data-converse-dismiss>${t('Cancel')}</button>
             <button type="submit" class="btn btn-primary" form="isacloud-poll-form" ?disabled=${!this.isValid()}>
                 ${t('Create')}
             </button>
@@ -116,7 +116,7 @@ export default class PollModal extends BaseModal {
             hide_results: !!this.state.get('hide_results'),
             options: labels.map((label, index) => ({ emoji: OPTION_EMOJIS[index], label })),
         };
-        this.modal.hide();
+        this.close();
         createPoll(this.model, poll);
     }
 }

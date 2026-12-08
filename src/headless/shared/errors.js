@@ -16,6 +16,28 @@ export class CodedError extends Error {
     }
 }
 
+/**
+ * Raised when creating an account with in-band registration (XEP-0077)
+ * fails. `condition` says why.
+ */
+export class RegistrationError extends Error {
+    name = 'RegistrationError';
+
+    /**
+     * @param {import('./types').RegistrationCondition} condition
+     * @param {string} message
+     * @param {{ fields?: string[], text?: string, cause?: unknown }} [options] - `fields` names
+     *  those the server asked for that weren't filled in, for `fields-required`. `text` is what the
+     *  server said, in its own words, if anything.
+     */
+    constructor(condition, message, { fields, text, ...options } = {}) {
+        super(message, options);
+        this.condition = condition;
+        if (fields) this.fields = fields;
+        if (text) this.text = text;
+    }
+}
+
 export class IQError extends Error {
     /**
      * @param {string} message
@@ -55,11 +77,16 @@ export class StanzaError extends Error {
      * @param {Record<string, any>} [extra] - Extra properties from plugin parsers
      */
     constructor(name, e, extra) {
-        super(e.querySelector('text')?.textContent ?? '');
+        super(name);
         /** @type {ErrorName|'unknown'} */
         this.name = name;
         /** @type {string} */
         this.message = name;
+        /**
+         * What the sender said about the error, in its own words, if anything.
+         * @type {string|null}
+         */
+        this.text = e.querySelector('text')?.textContent ?? null;
         /** @type {ErrorType} */
         this.type = /** @type {ErrorType} */ (e.getAttribute('type'));
         /** @type {Element} */

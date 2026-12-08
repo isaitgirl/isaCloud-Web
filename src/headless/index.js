@@ -3,7 +3,7 @@ import { _converse, api, constants as shared_constants, i18n, parsers } from './
 import u from './utils/index.js';
 import converse from './shared/api/public.js';
 
-export { Collection, EventEmitter, Model } from '@converse/skeletor';
+export { Collection, EventEmitter, Model, createSignals } from '@converse/skeletor';
 export { Builder, Stanza } from 'strophe.js';
 
 import BaseMessage from './shared/message.js';
@@ -53,6 +53,7 @@ export {
 } from './plugins/microblog/index.js'; // XEP-0277 Microblogging
 import './plugins/reactions/index.js'; // XEP-0444 Message Reactions
 import './plugins/isacloud-schedule/index.js'; // isaCloud: mensagem agendada
+import './plugins/registration/index.js'; // XEP-0077 In-Band Registration
 import './plugins/version/index.js'; // XEP-0092 Software Version
 
 // RFC-6121 Contacts Roster
@@ -103,7 +104,21 @@ export { api, converse, _converse, i18n, log, u, constants, parsers, errors };
  * @typedef {import('./plugins/muc/types').MUCRoomInfo} MUCRoomInfo
  * @typedef {import('./plugins/muc/types').MUCAffiliation} MUCAffiliation
  * @typedef {import('./plugins/muc/types').NonOutcastAffiliation} NonOutcastAffiliation
+ * @typedef {import('./plugins/muc/types').AffiliationGrant} AffiliationGrant
+ * @typedef {import('./plugins/muc/types').AffiliationGrants} AffiliationGrants
+ * @typedef {import('./plugins/muc/types').AffiliationKept} AffiliationKept
+ * @typedef {import('./plugins/muc/types').AffiliationLists} AffiliationLists
+ * @typedef {import('./plugins/muc/types').RoomConfigField} RoomConfigField
+ * @typedef {import('./plugins/muc/types').RoomConfiguration} RoomConfiguration
+ * @typedef {import('./plugins/muc/types').RoomConfigurationChange} RoomConfigurationChange
+ * @typedef {import('./plugins/muc/types').RoomSetting} RoomSetting
+ * @typedef {import('./plugins/muc/types').RoomSettingChange} RoomSettingChange
  * @typedef {import('./plugins/omemo/types').OMEMOVersion} OMEMOVersion
+ * @typedef {import('./shared/types').RegistrationCondition} RegistrationCondition
+ * @typedef {import('./plugins/registration/types').RegistrationForm} RegistrationForm
+ * @typedef {import('./plugins/registration/types').RegistrationFormOptions} RegistrationFormOptions
+ * @typedef {import('./plugins/registration/types').RegistrationOptions} RegistrationOptions
+ * @typedef {import('./plugins/registration/types').RegistrationResult} RegistrationResult
  * @typedef {import('./shared/types').OpenPromise} OpenPromise
  * @typedef {import('./plugins/time/types').ContactTime} ContactTime
  * @typedef {import('./plugins/vcard/types').VCardData} VCardData

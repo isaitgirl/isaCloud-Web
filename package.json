@@ -118,7 +118,6 @@
     "@rspack/cli": "^2.0.4",
     "@rspack/core": "^2.0.4",
     "@rspack/dev-server": "^2.0.1",
-    "@types/bootstrap": "^5.2.10",
     "@types/lodash-es": "^4.17.12",
     "@types/webappsec-credential-management": "^0.6.8",
     "@typescript/typescript6": "^6.0.2",
@@ -131,7 +130,7 @@
     "http-server": "^14.1.0",
     "knip": "^6.45.0",
     "minify-html-literals-loader": "^1.1.1",
-    "oxfmt": "^0.78.0",
+    "oxfmt": "^0.80.0",
     "oxlint": "^1.92.0",
     "playwright": "^1.61.0",
     "po-loader": "0.7.0",
@@ -147,7 +146,8 @@
     "style-loader": "^4.0.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0",
-    "webpack-merge": "^6.0.1"
+    "webpack-merge": "^6.0.1",
+    "ws": "^8.23.1"
   },
   "dependencies": {
     "@converse/headless": "14.0.0",
@@ -159,6 +159,7 @@
     "@lexical/rich-text": "^0.53.0",
     "@lexical/utils": "^0.53.0",
     "@lit-labs/signals": "^0.3.0",
+    "@oddbird/popover-polyfill": "^0.7.3",
     "@popperjs/core": "^2.11.8",
     "bootstrap": "^5.3.3",
     "dayjs": "^1.11.8",
@@ -176,7 +177,7 @@
   },
   "overrides": {
     "vite-plus": {
-      "@vitest/browser-playwright": "5.1.1"
+      "@vitest/browser-playwright": "$@vitest/browser-playwright"
     }
   }
 }

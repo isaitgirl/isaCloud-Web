@@ -7,7 +7,7 @@ import fs from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { connect, stopDaemon } from '../client.js';
+import { connect, register, stopDaemon } from '../client.js';
 import { registerAccount, WEBSOCKET_URL } from '../../../tests/prosody/server.js';
 
 export { registerAccount };
@@ -49,6 +49,9 @@ export async function eventually(fn, { timeout = 10000, what = 'the condition' }
  * @param {string} [options.owner] - The owner's bare JID. Defaults to an account no test uses.
  * @param {Record<string, unknown>} [options.settings] - More headless settings
  * @param {Record<string, { password?: string }>} [options.rooms] - The rooms the daemon is to be in, from the config file
+ * @param {import('../types').Access} [options.access] - The level the CLI connects at, from the config file
+ * @param {boolean} [options.register] - Register the account first, with in-band registration, as
+ *  `converse accounts register` does, rather than it having been made with {@link registerAccount}
  */
 export async function startDaemon(
     account,
@@ -60,6 +63,8 @@ export async function startDaemon(
         owner = 'benvolio@montague.lit',
         settings = {},
         rooms,
+        access,
+        register: register_first = false,
     } = {},
 ) {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'converse-prosody-test-'));
@@ -82,9 +87,14 @@ export async function startDaemon(
             ...(policy ? { policy } : {}),
             ...(mode ? { mode } : {}),
             ...(rooms ? { rooms } : {}),
+            ...(access ? { access } : {}),
         }),
     );
     const log = path.join(env.XDG_STATE_HOME, 'converse', 'accounts', 'default', 'daemon.log');
+    if (register_first) {
+        const config_path = path.join(env.XDG_CONFIG_HOME, 'converse', 'accounts', 'default.json');
+        await register({ jid: account.jid, config_path, websocket_url }, { env });
+    }
 
     const connectAndWait = async () => {
         const client = await connect({ env });

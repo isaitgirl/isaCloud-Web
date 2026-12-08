@@ -30,8 +30,8 @@ describe('A message actions dropdown', function () {
                 await u.waitUntil(() => view.querySelectorAll('.chat-msg__text').length === 12);
 
                 // A tall composer is what makes the menu overlap it: with a short
-                // one, the menu already sticks out of the viewport, and Popper's
-                // default flip (against the viewport) hides the bug.
+                // one, the menu already sticks out of the viewport, and the
+                // browser's flip (against the viewport) hides the bug.
                 const draft = Array.from({ length: 8 }, (_, i) => `Draft line ${i + 1}`).join('\n');
                 await mock.setComposerText(view, draft);
                 await u.waitUntil(() => view.querySelector('.chat-textarea')?.getBoundingClientRect().height > 120);
@@ -53,16 +53,17 @@ describe('A message actions dropdown', function () {
                 toggle.click();
                 const menu = await u.waitUntil(() => msg_el.querySelector('.dropdown-menu.show'));
 
-                // Popper positions the menu asynchronously, after a frame.
+                // The browser places the menu once it's shown, after a frame.
                 await u.waitUntil(() => {
                     const style = getComputedStyle(menu);
                     return style.position === 'fixed' && menu.getBoundingClientRect().width > 0;
                 });
 
-                // The fixed strategy is what lets the menu escape the scroll container.
+                // The top layer is what lets the menu escape the scroll container,
+                // so z-index no longer plays a part.
                 const style = getComputedStyle(menu);
                 expect(style.position).toBe('fixed');
-                expect(parseInt(style.zIndex, 10)).toBeGreaterThan(0);
+                expect(menu.matches(':popover-open')).toBe(true);
 
                 const items = Array.from(menu.querySelectorAll('.dropdown-item'));
                 expect(items.length).toBeGreaterThan(0);

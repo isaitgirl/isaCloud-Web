@@ -154,6 +154,7 @@ export const CORE_PLUGINS = [
     'converse-pubsub',
     'converse-push',
     'converse-reactions',
+    'converse-registration',
     'converse-roster',
     'converse-shared-worker',
     'converse-smacks',

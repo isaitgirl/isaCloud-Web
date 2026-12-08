@@ -84,6 +84,6 @@ export default (el) => {
                 : ''
         }
         ${!api.settings.get('locked_muc_nickname') ? nickname_input() : ''}
-        <input type="submit" class="btn btn-primary mt-3" name="join" value="${i18n_join || ''}" />
+        <input type="submit" class="btn btn-primary" name="join" value="${i18n_join || ''}" />
     </form>`;
 };

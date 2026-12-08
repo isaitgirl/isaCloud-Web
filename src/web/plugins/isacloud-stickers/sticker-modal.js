@@ -111,7 +111,7 @@ class StickersModal extends BaseModal {
 
     async initialize() {
         super.initialize();
-        this.addEventListener('hidden.bs.modal', () => {
+        this.addEventListener('converse:modal:hidden', () => {
             this.releaseURLs();
             this.resetImport();
         });

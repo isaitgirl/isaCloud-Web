@@ -1,11 +1,25 @@
-import { createPopper } from '@popperjs/core';
-import { constants, log } from '@converse/headless';
+import { log } from '@converse/headless';
 import { CustomElement } from './element.js';
+import AnchoredPopover from 'utils/anchored-popover.js';
 import { isComposing } from 'utils/keyboard.js';
 
-const { KEYCODES } = constants;
-
+/**
+ * A button and the menu it opens. The menu is the element with the class
+ * `dropdown-menu`, and the button the first `<button>`.
+ *
+ * The menu is shown as a popover, in the top layer, where no scrolling
+ * container can clip it, and the browser closes it on Escape, on a click
+ * outside and when another menu opens. It opens below the button, or beside it
+ * at its start for a dropdown with the class `dropstart`, and flips to stay in
+ * the viewport.
+ *
+ * The menu and the button get the class `show` while the menu is open, and
+ * `converse:dropdown:show` and `converse:dropdown:hide` are dispatched.
+ */
 export default class DropdownBase extends CustomElement {
+    /** @type {AnchoredPopover|null} */
+    #popover = null;
+
     /**
      * @param {import('lit').PropertyValues} changed
      */
@@ -16,6 +30,8 @@ export default class DropdownBase extends CustomElement {
 
         /** @param {MouseEvent} ev */
         this._onButtonClick = (ev) => {
+            // Also stops the button's own popover toggling, so that the menu
+            // is shown through show() and hide().
             ev.preventDefault();
             ev.stopPropagation();
             this.toggle();
@@ -25,22 +41,18 @@ export default class DropdownBase extends CustomElement {
 
     connectedCallback() {
         super.connectedCallback();
+        this.addEventListener('keydown', this.#onKeyDown);
         this.registerEvents();
     }
 
     disconnectedCallback() {
+        this.removeEventListener('keydown', this.#onKeyDown);
         this.unregisterEvents();
         if (this._onButtonClick) {
             this.button?.removeEventListener('click', this._onButtonClick);
         }
-        if (this._onDocumentClick) {
-            document.removeEventListener('pointerdown', this._onDocumentClick, true);
-            document.removeEventListener('click', this._onDocumentClick, true);
-        }
-        if (this._onDocumentKeyDown) {
-            document.removeEventListener('keydown', this._onDocumentKeyDown);
-        }
-        this._popper?.destroy();
+        document.removeEventListener('keydown', this.#onDocumentKeyDown);
+        this.#popover?.hide();
         super.disconnectedCallback();
     }
 
@@ -57,26 +69,25 @@ export default class DropdownBase extends CustomElement {
     unregisterEvents() {}
 
     /**
-     * Chooses the side of the kebab that the message actions open on and caps
-     * their height to the space on that side. Without the cap, a menu taller
-     * than a short message area (a phone with the keyboard open, or a composer
-     * with panels) is pushed down over the composer.
+     * Caps the height of a message's actions menu to the space on the side it
+     * opens on, and opens it upwards when there's more room above. A top-layer
+     * menu isn't clipped by the message list, so without the cap a menu taller
+     * than a short message area is drawn over the composer. Anchor positioning
+     * flips the menu to stay in the viewport, not in the message list.
+     * Called after show(), when the menu has its size.
      * @param {HTMLElement} menu
-     * @returns {'left-start'|'left-end'}
      */
-    #prepareMenu(menu) {
+    #capMenuHeight(menu) {
         menu.style.maxHeight = '';
         menu.style.overflowY = '';
-        if (!this.classList.contains('chat-msg__actions')) return 'left-start';
+        if (!this.classList.contains('chat-msg__actions') || !this.button) return;
 
         const boundary = this.closest('.chat-content__messages');
-        if (!boundary) return 'left-start';
+        if (!boundary) return;
 
         const padding = 8;
         const button = this.button.getBoundingClientRect();
         const bounds = boundary.getBoundingClientRect();
-        // A `left-end` menu ends at the button's bottom; a `left-start` one starts
-        // at its top.
         const space_above = button.bottom - bounds.top - padding;
         const space_below = bounds.bottom - button.top - padding;
         const height = menu.offsetHeight;
@@ -93,8 +104,35 @@ export default class DropdownBase extends CustomElement {
             menu.style.maxHeight = `${Math.max(80, Math.floor(available))}px`;
             menu.style.overflowY = 'auto';
         }
-        return above ? 'left-end' : 'left-start';
+        // The same areas AnchoredPopover sets for `left-start`, and for `left-end`
+        // when the menu opens upwards.
+        menu.style.setProperty(
+            'position-area',
+            above ? 'inline-start span-block-start' : 'inline-start span-block-end',
+        );
     }
+
+    /**
+     * Picking an action closes the menu, as in a native menu, even though the
+     * action's own handler ran first.
+     * @param {MouseEvent} ev
+     */
+    #onMenuClick = (ev) => {
+        // isaCloud: upstream keeps the menu open after an item is picked.
+        if (/** @type {HTMLElement} */ (ev.target).closest('.dropdown-item')) this.hide();
+    };
+
+    /**
+     * Escape closes the menu wherever the focus is, even when a handler on the
+     * way, such as the composer's, prevented the default and with it the
+     * browser's own closing of the popover. On the document, so that it runs
+     * after the editor has seen the menu still open and kept the focus.
+     * @param {KeyboardEvent} ev
+     */
+    #onDocumentKeyDown = (ev) => {
+        // isaCloud: upstream relies on the popover's light dismiss alone.
+        if (ev.key === 'Escape' && !isComposing(ev)) this.hide();
+    };
 
     /** Toggle the dropdown's visibility */
     toggle() {
@@ -117,60 +155,10 @@ export default class DropdownBase extends CustomElement {
         this.button?.classList.add('show');
         this.button?.setAttribute('aria-expanded', 'true');
         menu.classList.add('show');
-
-        // Picking an action closes the menu, as in a native menu, even though
-        // the action's own handler ran first.
-        if (!this._onMenuItemClick) {
-            this._onMenuItemClick = (/** @type {MouseEvent} */ ev) => {
-                if (/** @type {HTMLElement} */ (ev.target).closest('.dropdown-item')) this.hide();
-            };
-        }
-        menu.addEventListener('click', this._onMenuItemClick);
-
-        if (this.classList.contains('dropstart')) {
-            // The last message's menu would otherwise grow down over the composer. A
-            // fixed popper has no clipping parents of its own, so `altBoundary` makes
-            // `clippingParents` the message list instead; the menu then flips upward
-            // (`left-end`) and `preventOverflow` pads it inside that list.
-            this._popper = createPopper(this.button, menu, {
-                strategy: 'fixed',
-                placement: this.#prepareMenu(menu),
-                modifiers: [
-                    {
-                        name: 'flip',
-                        options: {
-                            fallbackPlacements: ['left-end', 'right-start', 'right-end'],
-                            altBoundary: true,
-                        },
-                    },
-                    {
-                        name: 'preventOverflow',
-                        options: { boundary: 'clippingParents', altAxis: true, padding: 8, altBoundary: true },
-                    },
-                ],
-            });
-        } else {
-            this._popper = createPopper(this.button, menu, {
-                placement: 'bottom-start',
-                modifiers: [{ name: 'flip' }, { name: 'offset', options: { offset: [0, 4] } }],
-            });
-        }
-
-        // In the capture phase, because the target may stop the event before it
-        // reaches `document` (the composer's emoji and attachment buttons do).
-        this._onDocumentClick = /** @param {MouseEvent} ev */ (ev) => {
-            if (!this.contains(/** @type {Node} */ (ev.target))) {
-                this.hide();
-            }
-        };
-        document.addEventListener('pointerdown', this._onDocumentClick, true);
-        document.addEventListener('click', this._onDocumentClick, true);
-
-        // Escape must close the dropdown regardless of where focus sits.
-        this._onDocumentKeyDown = /** @param {KeyboardEvent} ev */ (ev) => {
-            if (ev.key === KEYCODES.ESCAPE && !isComposing(ev)) this.hide();
-        };
-        document.addEventListener('keydown', this._onDocumentKeyDown);
+        menu.addEventListener('click', this.#onMenuClick);
+        document.addEventListener('keydown', this.#onDocumentKeyDown);
+        this.#getPopover(menu).show();
+        this.#capMenuHeight(menu);
 
         this.dispatchEvent(new CustomEvent('converse:dropdown:show', { bubbles: true }));
     }
@@ -187,26 +175,49 @@ export default class DropdownBase extends CustomElement {
         this.button?.setAttribute('aria-expanded', 'false');
         this.button?.classList.remove('show');
         menu.classList.remove('show');
+        menu.removeEventListener('click', this.#onMenuClick);
+        document.removeEventListener('keydown', this.#onDocumentKeyDown);
         menu.style.maxHeight = '';
         menu.style.overflowY = '';
-        if (this._onMenuItemClick) {
-            menu.removeEventListener('click', this._onMenuItemClick);
-        }
-
-        this._popper?.destroy();
-        this._popper = null;
-
-        if (this._onDocumentClick) {
-            document.removeEventListener('pointerdown', this._onDocumentClick, true);
-            document.removeEventListener('click', this._onDocumentClick, true);
-            this._onDocumentClick = null;
-        }
-
-        if (this._onDocumentKeyDown) {
-            document.removeEventListener('keydown', this._onDocumentKeyDown);
-            this._onDocumentKeyDown = null;
-        }
+        this.#popover?.hide();
 
         this.dispatchEvent(new CustomEvent('converse:dropdown:hide', { bubbles: true }));
     }
+
+    /**
+     * What the menu is placed against. Override to place it against something
+     * other than the button, and optionally to give it that element's width.
+     * @returns {{ anchor: HTMLElement, match_width?: boolean }}
+     */
+    getMenuAnchor() {
+        return { anchor: this.button };
+    }
+
+    /**
+     * Made when the menu is first shown, since subclasses may draw the menu
+     * late or replace it.
+     * @param {HTMLElement} menu
+     * @returns {AnchoredPopover}
+     */
+    #getPopover(menu) {
+        if (this.#popover?.el !== menu) {
+            const { anchor, match_width } = this.getMenuAnchor();
+            this.#popover = new AnchoredPopover(menu, anchor, {
+                placement: this.classList.contains('dropstart') ? 'left-start' : 'bottom-start',
+                // The browser closed it: Escape, a click outside or another menu opening.
+                onClose: () => menu === this.menu && this.hide(),
+                invoker: this.button,
+                match_width,
+            });
+        }
+        return this.#popover;
+    }
+
+    /**
+     * The Escape which cancels an IME conversion mustn't close the menu.
+     * @param {KeyboardEvent} ev
+     */
+    #onKeyDown = (ev) => {
+        if (ev.key === 'Escape' && isComposing(ev)) ev.preventDefault();
+    };
 }

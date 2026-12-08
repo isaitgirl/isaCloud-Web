@@ -169,7 +169,8 @@ describe('isaCloud message bubbles', function () {
                 menu_toggle.click();
                 await u.waitUntil(() => own_article.querySelector('.dropdown-menu.show'));
                 expect(getComputedStyle(quick_actions).zIndex).toBe('1050');
-                document.body.click();
+                // A real click: the browser's light dismiss closes the popover.
+                await userEvent.click(document.body);
                 await u.waitUntil(() => !own_article.querySelector('.dropdown-menu.show'));
                 expect(getComputedStyle(quick_actions).zIndex).toBe('auto');
                 // isaCloud no longer paints a coloured row under the pointer.
