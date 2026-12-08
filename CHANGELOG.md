@@ -7,6 +7,22 @@ A versão segue o formato `v15-<build>`. O build começa em **0** no primeiro
 commit do fork (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação**. A
 release atual fica registrada em [RELEASE-ISACLOUD.md](RELEASE-ISACLOUD.md).
 
+## Preparação da próxima release
+
+- `chore(upstream)`: merge do `upstream/master` até `c8591e999e` (48 commits desde
+  `89d5b484f4`). Modais viram `<dialog>` nativo (eventos `converse:modal:*`,
+  `data-converse-dismiss`, fecham no clique fora); menus e o seletor de reações viram
+  popover nativo (`AnchoredPopover`); modal do participante com botões de copiar;
+  `MUC.onCreated()` e correções de MUC; erro do próprio servidor no ping conta como
+  resposta; descoberta XEP-0156 em `fetchConnectionMethods`.
+- `chore(isacloud)`: o fork reaplicado sobre a base nova: `is_new_room` antes do
+  `onCreated()`; diagnóstico do ping e `#wrapTransport()` na descoberta; no `DropdownBase`,
+  fechar ao escolher item, Esc pelo `document` (o compositor cancela o fechamento nativo) e
+  o limite de altura do menu da mensagem; menu do agendamento acima do relógio, alinhado à
+  direita; `dialog.modal[open]` no lugar de `.modal.show` no app de chat; largura do
+  visualizador de imagem pelo padding real do modal; plugins do fork nos eventos novos.
+- `test`: suíte reduzida 807 + 110, headless 819, lint e `types:check`.
+
 ## v15-55 — 2026-12-07 (`f52ec0dd8`)
 
 - `fix(isacloud)`: imagem de servidor que manda `Cross-Origin-Resource-Policy: same-site`
