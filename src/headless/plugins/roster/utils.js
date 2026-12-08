@@ -210,7 +210,13 @@ export async function onStatusInitialized(reconnecting) {
         // and we'll receive new presence updates
         if (!api.connection.get().hasResumed()) await clearPresences();
     } else {
-        Object.assign(_converse.state, { presences: new _converse.exports.Presences() });
+        const presences = new _converse.exports.Presences();
+        Object.assign(_converse.state, { presences });
+        // isaCloud: wait for the cached presences. The fetch sets the collection
+        // to what the store holds, so a presence a contact creates before it
+        // ends is dropped from the collection (empty store in a new tab): the
+        // contact keeps it, but it is no longer stored and every save fails.
+        await presences.initialized;
     }
     /**
      * Triggered once the _converse.Presences collection has been

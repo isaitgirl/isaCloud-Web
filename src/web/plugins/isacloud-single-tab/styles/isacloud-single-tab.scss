@@ -1,0 +1,52 @@
+// The notice covers the whole page while another tab is the active one.
+.conversejs {
+    .isacloud-single-tab {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        background-color: var(--background-color, #f6f8fa);
+    }
+
+    .isacloud-single-tab__card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+        max-width: 26rem;
+        padding: 2rem 1.75rem;
+        border-radius: 1.25rem;
+        text-align: center;
+        color: var(--foreground-color);
+        background-color: var(--chat-background-color, var(--background-color));
+        // Keeps the card apart from the page in the dark theme too.
+        border: 1px solid rgba(127, 127, 127, 0.22);
+        box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.12);
+    }
+
+    .isacloud-single-tab__logo {
+        width: 4.5rem;
+        height: auto;
+    }
+
+    .isacloud-single-tab__title {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--foreground-color);
+    }
+
+    .isacloud-single-tab__text {
+        margin: 0;
+        color: var(--subdued-color);
+    }
+
+    .isacloud-single-tab__use {
+        margin-top: 0.5rem;
+        border-radius: 999px;
+        padding: 0.5rem 1.5rem;
+    }
+}

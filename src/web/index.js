@@ -58,6 +58,7 @@ import './plugins/isacloud-polls/index.js'; // isaCloud: enquetes compatíveis c
 import './plugins/isacloud-replies/index.js'; // isaCloud: respostas (XEP-0461)
 import './plugins/isacloud-schedule/index.js'; // isaCloud: mensagem agendada
 import './plugins/isacloud-session/index.js'; // isaCloud: login por sessão do navegador
+import './plugins/isacloud-single-tab/index.js'; // isaCloud: uma aba ativa por vez (OMEMO)
 import './plugins/isacloud-shortcuts/index.js'; // isaCloud: atalhos do teclado em Ajustes → Sobre
 import './plugins/isacloud-stickers/index.js'; // isaCloud: figurinhas
 import './plugins/isacloud-update/index.js'; // isaCloud: aviso de nova versão
