@@ -5,6 +5,57 @@ $prefix: 'converse-';
 @import 'shared/styles/_mixins.scss';
 
 .conversejs {
+    // A native modal dialog that wears Bootstrap's modal classes. The dialog
+    // fills the viewport and is the scroll container, like Bootstrap's
+    // `.modal`, with the box drawn by `.modal-dialog` inside it.
+    #converse-modals > :not(:has(> dialog[open])) {
+        display: none;
+    }
+
+    dialog.modal {
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+
+        &[open] {
+            display: block;
+        }
+
+        // The same side margin for every modal, whether its body is a
+        // form, which has padding of its own, or not.
+        .modal-body {
+            padding-inline: clamp(1rem, 4vw, 2.2rem);
+
+            .converse-form {
+                padding-inline: 0;
+            }
+
+            // Space between a form's last field and its submit button.
+            form > [type='submit']:last-child {
+                margin-top: 1rem;
+            }
+        }
+
+        &:modal {
+            // Scrolling inside the modal mustn't scroll the page behind it.
+            overscroll-behavior: contain;
+        }
+
+        &::backdrop {
+            background-color: rgb(0 0 0 / 50%);
+            // A scroll container, so that it honours overscroll-behavior and
+            // scrolling over it doesn't scroll the page behind it either.
+            overflow: hidden;
+            overscroll-behavior: contain;
+        }
+    }
+
     &.fullscreen {
         .modal {
             @include media-breakpoint-up(sm) {

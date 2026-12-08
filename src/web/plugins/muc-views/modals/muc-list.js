@@ -29,7 +29,7 @@ class MUCListModal extends BaseModal {
         this.listenTo(this.model, 'change:muc_domain', this.onDomainChange);
         this.listenTo(this.model, 'change:feedback_text', () => this.requestUpdate());
 
-        this.addEventListener('shown.bs.modal', () => {
+        this.addEventListener('converse:modal:shown', () => {
             // isaCloud: list the groupchats of every service at once.
             if (api.settings.get('muc_list_all_services')) {
                 this.listAllServices();
@@ -129,7 +129,7 @@ class MUCListModal extends BaseModal {
         const el = /** @type {Element} */ (ev.currentTarget);
         const jid = el.getAttribute('data-room-jid');
         const name = el.getAttribute('data-room-name');
-        this.modal.hide();
+        this.close();
         api.trigger('openConversation', { view: 'room', jid, attrs: { name } });
     }
 

@@ -12,6 +12,7 @@ export type Paths = {
     audit: string; // Every send, draft and refusal, one JSON line each
     drafts: string; // Drafts not yet sent or withdrawn, and the id each was given
     rooms: string; // The rooms the daemon is meant to be in, and the nickname it uses in each
+    stream: string; // What resuming the XEP-0198 stream takes, kept across restarts
 };
 
 // A configured account: a file in the accounts directory.
@@ -47,6 +48,29 @@ export type ConnectOptions = {
     access?: Access; // Which socket to connect to; defaults to full
     spawn?: boolean; // Whether to start a daemon if none is running; defaults to true
     env?: NodeJS.ProcessEnv;
+};
+
+// What `conversed --register` is asked to register, on its stdin.
+export type RegisterRequest = {
+    jid: string; // The bare JID
+    config_path?: string; // The account's config file, whose password is used if it has one
+    websocket_url?: string; // Without it, XEP-0156 discovery on the JID's domain
+    token?: string; // An invite token (XEP-0445)
+};
+
+// What `conversed --register` prints on its stdout, as one line of JSON.
+export type RegisterResult = {
+    jid: string;
+    generated: boolean; // Whether the password was made up, and stored in the keyring
+};
+
+// How `conversed --register` reports a failure, as one line of JSON on its stdout.
+export type RegisterFailure = {
+    error: {
+        condition: import('@converse/headless').RegistrationCondition | 'error';
+        message: string;
+        fields?: string[]; // For "fields-required", those the server wants
+    };
 };
 
 /**
@@ -119,6 +143,7 @@ export type Status = {
     pid: number;
     started: string; // ISO 8601
     uptime: number; // Seconds
+    rooms: { jid: string; entered: boolean }[]; // The rooms the daemon is meant to be in, and whether it's in each now
 };
 
 /**
@@ -208,8 +233,10 @@ export type MessageDTO = {
 export type OccupantDTO = {
     nick: string;
     jid: string | null; // Their bare JID, when the room reveals it
-    role: string; // "moderator", "participant", "visitor" or "none"
-    affiliation: string; // "owner", "admin", "member", "outcast" or "none"
+    presence: string; // "online", "chat", "away", "xa" or "dnd", from their presence in the room. Anything else shows as "online"
+    status: string | null; // Their status message in the room, or null if they set none. Untrusted
+    role: string; // "moderator", "participant", "visitor" or "none". Anything else shows as "none"
+    affiliation: string; // "owner", "admin", "member", "outcast" or "none". Anything else shows as "none"
 };
 
 /**
@@ -218,6 +245,59 @@ export type OccupantDTO = {
 export type RoomListing = {
     jid: string;
     name: string | null;
+};
+
+/**
+ * A room setting's value, as `rooms.config` shows it: a boolean for a yes/no
+ * setting, a list for one that takes several values, else a string, or null
+ * if it's unset. A password shows as "(hidden)".
+ */
+export type RoomSetting = boolean | string | string[] | null;
+
+/** JIDs by affiliation: "owner", "admin", "member" or "outcast". */
+export type AffiliationLists = Record<string, string[]>;
+
+/** A JID given an affiliation in a room. */
+export type AffiliationGrant = { jid: string; affiliation: string };
+
+/** A JID listed under an affiliation that would have demoted it, banned it or lifted its ban. */
+export type AffiliationKept = {
+    jid: string;
+    affiliation: string; // The one it kept
+    asked: string; // The one it was listed under
+};
+
+/** A setting `rooms.configure` changed, or would change. */
+export type SettingChange = { name: string; from: RoomSetting; to: RoomSetting };
+
+export type RoomCreated = {
+    created: boolean; // False if the room was there already, in which case it was left as it is
+    conversation: ConversationDTO;
+    nick: string | null; // Ours there, if we're in it
+    settings: Record<string, RoomSetting> | null; // The new room's settings, or null if it wasn't created
+    affiliations: AffiliationGrant[]; // Those given in the new room
+    kept: AffiliationKept[]; // Those not given, as they'd have taken an affiliation away, such as ours
+};
+
+export type RoomConfig = {
+    room: string;
+    settings: Record<string, RoomSetting>; // By name, which `rooms.create` and `rooms.configure` take as they are
+    affiliations: AffiliationLists; // The lists the room showed us
+    fields: {
+        name: string;
+        type: string; // The XEP-0004 field type
+        label: string | null; // As the server words it. Untrusted
+        value: RoomSetting;
+        options: string[] | null; // The values a list setting takes
+    }[];
+};
+
+export type RoomConfigured = {
+    room: string;
+    dry_run: boolean; // If true, nothing was changed
+    changes: SettingChange[];
+    affiliations: AffiliationGrant[];
+    kept: AffiliationKept[]; // Those not given, as they'd have taken an affiliation away
 };
 
 export type MessageList = {

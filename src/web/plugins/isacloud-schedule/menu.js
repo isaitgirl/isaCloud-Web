@@ -144,16 +144,6 @@ export default class ScheduleMenu extends DropdownBase {
         return true;
     }
 
-    show() {
-        super.show();
-        // The menu is placed by CSS, right-aligned on the clock and opening
-        // upwards (see styles/schedule.scss). Popper would anchor it to the
-        // page instead, so far from the button that it looked detached.
-        this._popper?.destroy();
-        this._popper = null;
-        this.menu?.removeAttribute('style');
-    }
-
     /** @returns {void} */
     openDateModal() {
         api.modal.show('converse-isacloud-schedule-time', { model: this.model });
@@ -223,7 +213,7 @@ export class ScheduleTimeModal extends BaseModal {
         this.model = null;
         this.state.set({ at: '', min: '', max: '' });
         this.addEventListener(
-            'shown.bs.modal',
+            'converse:modal:shown',
             () => /** @type {HTMLInputElement} */ (this.querySelector('input[type="datetime-local"]'))?.focus(),
             false,
         );
@@ -271,7 +261,7 @@ export class ScheduleTimeModal extends BaseModal {
 
     renderModalFooter() {
         return html`<div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">${t('Cancel')}</button>
+            <button type="button" class="btn btn-secondary" data-converse-dismiss>${t('Cancel')}</button>
             <button type="submit" class="btn btn-primary" form="isacloud-schedule-time-form">${t('Schedule')}</button>
         </div>`;
     }

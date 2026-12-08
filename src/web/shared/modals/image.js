@@ -62,7 +62,11 @@ class ImageModal extends BaseModal {
         if (!img?.naturalWidth) return;
         const max = Math.min(window.innerWidth * 0.92, 1100);
         const min = Math.min(360, max);
-        const desired = Math.max(min, Math.min(img.naturalWidth + 42, max));
+        // isaCloud: the body's real side padding, which the modal styles set.
+        const body = this.querySelector('.modal-body');
+        const style = body ? getComputedStyle(body) : null;
+        const padding = style ? parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) : 40;
+        const desired = Math.max(min, Math.min(img.naturalWidth + padding + 2, max));
         this.style.setProperty('--image-modal-width', `${Math.round(desired)}px`);
     }
 

@@ -59,6 +59,7 @@ export type MUCAttributes = DefaultMUCAttributes & {
     jid: string;
     nick: string;
     password: string;
+    recreated_at?: string; // When the room was found to have been created anew (ISO 8601)
 };
 
 type ExtraMUCAttributes = {
@@ -102,6 +103,62 @@ export type AffiliationChange = {
     reason?: string;
 };
 
+// The affiliations a groupchat keeps a list of
+export type AffiliationListName = 'owner' | 'admin' | 'member' | 'outcast';
+
+// A groupchat's affiliation lists, as bare JIDs. A list we may not see is left out.
+export type AffiliationLists = Partial<Record<AffiliationListName, string[]>>;
+
+// An affiliation given, as `api.rooms.affiliations.grant` gives them
+export type AffiliationGrant = {
+    jid: string;
+    affiliation: MUCAffiliation; // "none" for a lifted ban
+};
+
+// A JID that kept its affiliation, though listed under another
+export type AffiliationKept = {
+    jid: string;
+    affiliation: MUCAffiliation; // The one it kept
+    asked: MUCAffiliation; // The one it was listed under
+};
+
+export type AffiliationGrants = {
+    granted: AffiliationGrant[];
+    kept: AffiliationKept[];
+};
+
+// A field of a groupchat's configuration form (XEP-0045 § 10.2)
+export type RoomConfigField = {
+    var: string; // The field's full name
+    name: string; // Its name without the "muc#roomconfig_" prefix
+    type: string; // Its XEP-0004 type, "text-single" when the form gives none
+    label: string | null;
+    values: string[]; // What it's set to, as the form sends it
+    options: string[] | null; // The values a list field takes, if it says
+};
+
+// A setting's value: a boolean for a yes/no field, a list for one that takes several values,
+// else a string, or null if it's unset
+export type RoomSetting = boolean | string | string[] | null;
+
+export type RoomSettingChange = {
+    name: string;
+    from: RoomSetting;
+    to: RoomSetting;
+};
+
+// A groupchat's configuration, as its owner sees it
+export type RoomConfiguration = {
+    fields: RoomConfigField[];
+    settings: Record<string, RoomSetting>; // By name, but for a password, so that they can be given to another room as they are
+};
+
+// What setting a groupchat's configuration changed, or would change
+export type RoomConfigurationChange = RoomConfiguration & {
+    // The form and settings as they are, or would be, after the change
+    changes: RoomSettingChange[];
+};
+
 /**
  * Either the JID or the nickname (or both) will be available.
  */
@@ -132,8 +189,14 @@ export type MUCPresenceItemAttributes = {
     role?: MUCRole;
 };
 
+export type MUCDestroyed = {
+    moved_jid?: string; // Where the MUC's occupants are asked to go instead
+    reason?: string;
+};
+
 export type MUCPresenceAttributes = MUCPresenceItemAttributes & {
     codes: MUCStatusCode[];
+    destroyed?: MUCDestroyed; // Set if the MUC has been destroyed
     from: string; // The sender JID (${muc_jid}/${nick})
     hats: Array<MUCHat>; // An array of XEP-0317 hats
     image_hash?: string;

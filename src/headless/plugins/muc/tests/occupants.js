@@ -501,6 +501,26 @@ describe('A MUC occupant', function () {
     );
 
     it(
+        "isn't announced as entering when it's our own, after rejoining",
+        mock.initConverse(converse, [], {}, async function (_converse) {
+            await mock.waitUntilBookmarksReturned(_converse);
+            const muc_jid = 'lounge@montague.lit';
+            const model = await mock.openAndEnterMUC(_converse, muc_jid, 'romeo', [], [], true, {}, 'member');
+
+            const { sent_stanzas, IQ_stanzas } = _converse.api.connection.get();
+            sent_stanzas.splice(0, sent_stanzas.length);
+            IQ_stanzas.splice(0, IQ_stanzas.length);
+            model.notifications.clear();
+            model.rejoin();
+            await mock.waitForMUCDiscoInfo(_converse, muc_jid);
+            await mock.receiveOwnMUCPresence(_converse, muc_jid, 'romeo', 'member', 'participant');
+            await u.waitUntil(() => model.session.get('connection_status') === converse.ROOMSTATUS.ENTERED);
+            expect(model.getOwnOccupant().get('presence')).toBe('online');
+            expect(model.notifications.get(converse.MUC_TRAFFIC_STATES.ENTERED) ?? []).not.toContain('romeo');
+        }),
+    );
+
+    it(
         "is matched by the real JID of a message with an occupant id it doesn't have",
         mock.initConverse(converse, [], {}, async function (_converse) {
             await mock.waitUntilBookmarksReturned(_converse);
@@ -522,6 +542,119 @@ describe('A MUC occupant', function () {
                 body: 'Hello',
             });
             expect(message.getOccupant()).toBe(juliet);
+        }),
+    );
+
+    it(
+        'is shown once after rejoining a room that was destroyed and created anew',
+        mock.initConverse(converse, [], {}, async function (_converse) {
+            await mock.waitUntilBookmarksReturned(_converse);
+            const muc_jid = 'lounge@montague.lit';
+            const features = [...mock.default_muc_features, Strophe.NS.OCCUPANTID];
+            const members = [{ jid: 'juliet@capulet.lit', nick: 'juliet', affiliation: 'member' }];
+            const model = await mock.openAndEnterMUC(
+                _converse,
+                muc_jid,
+                'romeo',
+                features,
+                members,
+                true,
+                {},
+                'member',
+                'participant',
+            );
+
+            const sendPresence = (/** @type {string} */ affiliation, /** @type {string} */ occupant_id) =>
+                _converse.api.connection.get()._dataRecv(
+                    mock.createRequest(
+                        _converse,
+                        stx`<presence from="${muc_jid}/juliet" to="${_converse.jid}" xmlns="jabber:client">
+                            <x xmlns="${Strophe.NS.MUC_USER}">
+                                <item affiliation="${affiliation}" jid="juliet@capulet.lit/balcony" role="participant"/>
+                            </x>
+                            <occupant-id xmlns="${Strophe.NS.OCCUPANTID}" id="${occupant_id}"/>
+                        </presence>`,
+                    ),
+                );
+
+            const old_occupant_id = u.getUniqueId();
+            sendPresence('member', old_occupant_id);
+            await u.waitUntil(() => model.getOccupantByNickname('juliet')?.get('presence') === 'online');
+
+            // Everyone left, so the server destroyed the room. Rejoining
+            // creates it anew, with new occupant ids and no members.
+            const { sent_stanzas, IQ_stanzas } = _converse.api.connection.get();
+            sent_stanzas.splice(0, sent_stanzas.length);
+            IQ_stanzas.splice(0, IQ_stanzas.length);
+            model.rejoin();
+            await mock.waitForMUCDiscoInfo(_converse, muc_jid, features);
+            sendPresence('none', u.getUniqueId());
+            await mock.receiveOwnMUCPresence(_converse, muc_jid, 'romeo', 'none', 'participant', features);
+            await u.waitUntil(() => model.session.get('connection_status') === converse.ROOMSTATUS.ENTERED);
+
+            for (const nick of ['juliet', 'romeo']) {
+                const occupants = model.occupants.filter((o) => o.get('nick') === nick);
+                expect(occupants.length).toBe(1);
+                expect(occupants[0].get('affiliation')).toBe('none');
+                expect(occupants[0].get('presence')).toBe('online');
+            }
+
+            // A message from before, e.g. loaded from the cache, doesn't
+            // bring back the occupant who sent it.
+            const message = model.messages.create({
+                type: 'groupchat',
+                from: `${muc_jid}/juliet`,
+                nick: 'juliet',
+                occupant_id: old_occupant_id,
+                body: 'Hello from before',
+                time: new Date(Date.now() - 60000).toISOString(),
+            });
+            expect(message.getOccupant()).toBeUndefined();
+            expect(model.occupants.filter((o) => o.get('nick') === 'juliet').length).toBe(1);
+
+            // With the sender's real JID, it's matched to them in the room as it is now.
+            const message_with_jid = model.messages.create({
+                type: 'groupchat',
+                from: `${muc_jid}/juliet`,
+                from_real_jid: 'juliet@capulet.lit/balcony',
+                nick: 'juliet',
+                occupant_id: old_occupant_id,
+                body: 'Hello again from before',
+                time: new Date(Date.now() - 60000).toISOString(),
+            });
+            expect(message_with_jid.getOccupant()).toBe(model.getOccupantByNickname('juliet'));
+        }),
+    );
+
+    it(
+        'is removed when offline and no longer on the member list',
+        mock.initConverse(converse, [], {}, async function (_converse) {
+            await mock.waitUntilBookmarksReturned(_converse);
+            const muc_jid = 'lounge@montague.lit';
+            const members = [{ jid: 'juliet@capulet.lit', nick: 'juliet', affiliation: 'admin' }];
+            const model = await mock.openAndEnterMUC(
+                _converse,
+                muc_jid,
+                'romeo',
+                [],
+                members,
+                true,
+                {},
+                'member',
+                'participant',
+            );
+            const juliet = model.getOccupantByNickname('juliet');
+            expect(juliet.get('presence')).toBe('offline');
+            expect(juliet.get('affiliation')).toBe('admin');
+
+            const { IQ_stanzas } = _converse.api.connection.get();
+            IQ_stanzas.splice(0, IQ_stanzas.length);
+            const promise = model.occupants.fetchMembers();
+            await mock.returnMemberLists(_converse, muc_jid, []);
+            await promise;
+            expect(model.getOccupantByNickname('juliet')).toBeUndefined();
+            const info = model.messages.filter((m) => m.get('type') === 'info').map((m) => m.get('message'));
+            expect(info).toContain('juliet is no longer an admin of this groupchat');
         }),
     );
 });

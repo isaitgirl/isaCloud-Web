@@ -4,7 +4,6 @@ import { __ } from 'i18n';
 import BaseModal from 'plugins/modal/modal.js';
 import { compressImage } from 'utils/file.js';
 import '../password-reset.js';
-import { modal_close_button } from 'plugins/modal/templates/buttons.js';
 import tplLogoutButton from '../templates/logout_button.js';
 import tplProfileModal from '../templates/profile_modal.js';
 
@@ -52,7 +51,7 @@ export default class ProfileModal extends BaseModal {
         this.requestServerVersion();
         this.listenTo(this.model, 'change', this.render);
         this.addEventListener(
-            'shown.bs.modal',
+            'converse:modal:shown',
             () => {
                 /** @type {HTMLInputElement} */ (this.querySelector('input[name="status_message"]'))?.focus();
             },
@@ -101,9 +100,7 @@ export default class ProfileModal extends BaseModal {
      */
     renderModalFooter() {
         return api.settings.get('allow_logout')
-            ? html`<div class="modal-footer d-flex justify-content-between">
-                  ${modal_close_button} ${tplLogoutButton(this)}
-              </div>`
+            ? html`<div class="modal-footer justify-content-end">${tplLogoutButton(this)}</div>`
             : '';
     }
 
@@ -155,7 +152,7 @@ export default class ProfileModal extends BaseModal {
                 });
                 if (await this.setVCard(data)) {
                     this._submitting = false;
-                    this.modal.hide();
+                    this.close();
                 }
             };
             reader.readAsBinaryString(image_data);
@@ -165,7 +162,7 @@ export default class ProfileModal extends BaseModal {
                 image_type: this.model.vcard.get('image_type'),
             });
             if (await this.setVCard(data)) {
-                this.modal.hide();
+                this.close();
                 api.toast.show('vcard-updated', { type: 'success', body: __('Profile updated successfully') });
             }
             this._submitting = false;

@@ -127,7 +127,7 @@ describe('The Chat app keyboard shortcuts', function () {
             expect(form.contains(document.activeElement)).toBe(false);
 
             const modal = _converse.api.modal.show('converse-user-settings-modal');
-            await u.waitUntil(() => document.querySelector('.modal.show'));
+            await u.waitUntil(() => document.querySelector('dialog.modal[open]'));
 
             // Bootstrap's focus trap pulls the focus back into the modal, so watch
             // whether it reaches the composer at all rather than where it ends up.
@@ -145,7 +145,7 @@ describe('The Chat app keyboard shortcuts', function () {
             }
 
             modal.close();
-            await u.waitUntil(() => !document.querySelector('.modal.show'));
+            await u.waitUntil(() => !document.querySelector('dialog.modal[open]'));
 
             // Without the modal, the shortcut does focus the composer.
             focusComposer();

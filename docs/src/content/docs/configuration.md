@@ -670,6 +670,7 @@ If `true`, links to 3rd party media sites, such as Spotify will be turned into e
 <!-- -->
 
     {
+      "popular": ":star:",
       "smileys": ":grinning:",
       "people": ":thumbsup:",
       "activity": ":soccer:",
@@ -696,13 +697,16 @@ To enable the `custom` category, set it to one of the keys under the `custom` se
 
 You can also listen for the `loadEmojis` hook, that allows you to modify `emojis.json` at runtime.
 
-### emoji_categories_label
+<a id="emoji_categories_label"></a>
+
+### emoji_category_labels
 
 - Default:
 
 <!-- -->
 
     {
+      "popular": "Frequently used",
       "smileys": "Smileys and emotions",
       "people": "People",
       "activity": "Activities",
@@ -715,7 +719,7 @@ You can also listen for the `loadEmojis` hook, that allows you to modify `emojis
       "custom": "Stickers"
     }
 
-This setting lets you pass in the text value that goes into the <span class="title-ref">title</span> attribute for the emoji categories. These strings will be translated, but for your custom text to be translatable, you'll need to wrap it in <span class="title-ref">\_\_()</span>\` somewhere in your own code.
+This setting lets you set the labels of the emoji categories. They are shown as the category headings in the emoji picker and in the `title` attribute of the category tabs. These strings will be translated, but for your custom text to be translatable, you'll need to wrap it in `__()` somewhere in your own code.
 
 ### emoji_image_path
 
@@ -870,7 +874,7 @@ If the given value is negative or `0`, this feature is disabled.
 
 - Default: `null`
 
-Any URL in a message that matches the regex in this setting will be considered an image and rendered, if [show_images_inline](#show_images_inline) is set to `true`. If the image cannot be rendered, a hyperlink will be rendered instead.
+Any URL in a message that matches the regex in this setting will be considered an image and rendered, if [render_media](#render_media) allows it. If the image cannot be rendered, a hyperlink will be rendered instead.
 
 For example, to render Imgur images inline, you can use the following regex: `/^https?:\/\/(?:www.)?(?:imgur\.com\/\w{7})\/?$/i`
 
@@ -1144,6 +1148,14 @@ From a UX perspective, if this settings is <span class="title-ref">false</span>,
 When set to `true`, then users will not be prompted to provide nicknames for chatrooms. Instead, the node part of a user's JID (i.e. JID = <node@domain>/resource) will be used. If the user's nickname is already taken by another user in the chatroom, then an integer will be added to make it unique.
 
 So, for example, if <john@example.com> joins a chatroom, his nickname will automatically be "john". If now <john@differentdomain.com> tries to join the room, his nickname will be "john-2", and if <john@somethingelse.com> joins, then his nickname will be "john-3", and so forth.
+
+### muc_ping_interval
+
+- Default: `0`
+
+How many seconds a groupchat we're in may stay silent before Converse checks, with a self-ping ([XEP-0410](https://xmpp.org/extensions/xep-0410.html)), that the groupchat still has us. A server restart or a lost connection between servers can drop us from a groupchat without telling us. If the groupchat no longer has us, Converse joins it again. A join that the groupchat leaves unanswered for this long is also tried again.
+
+Set to `0` to turn this off. The Converse daemon sets it to `300`.
 
 ### muc_search_service
 
@@ -1804,14 +1816,6 @@ Requires the <span class="title-ref">src/converse-notification.js</span> plugin.
 - Default: `true`
 
 Whether chat messages should also render the author's avatar.
-
-### show_images_inline
-
-- Default: `true`
-
-If set to `false`, images won't be rendered in chats, instead only their links will be shown.
-
-Users will however still have the ability to render individual images via the message actions dropdown. If you want to disallow users from doing so, set the `allowed_image_domains` option to an empty array `[]`.
 
 ### show_retraction_warning
 

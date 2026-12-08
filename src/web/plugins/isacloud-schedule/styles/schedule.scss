@@ -29,10 +29,15 @@
     }
 
     .isacloud-schedule-menu {
-        // Anchored on the clock itself: right-aligned with it and opening
-        // upwards, since the composer sits at the bottom of the page.
-        position: absolute;
-        inset: auto 0 calc(100% + 0.25rem) auto;
+        // Placed by the anchored popover, with the clock as the anchor. It
+        // opens above the clock and right-aligned with it, since the clock
+        // sits by the send button at the bottom; the popover's own placement
+        // (below, from the start edge) flipped sideways and stretched the menu
+        // across the page. The area outweighs the popover's inline style, and
+        // the width the composer's `ul { width: 100% }`, which in the top layer
+        // would mean the whole placement area.
+        position-area: block-start span-inline-start !important;
+        width: max-content !important;
         margin: 0 !important;
 
         // Wide enough for the shortcuts, and never wider than a phone screen.

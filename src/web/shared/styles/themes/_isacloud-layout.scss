@@ -352,8 +352,9 @@
         position: static;
         display: inline-flex;
 
-        // The menu it opens is fixed by the popper, so it stays clickable
-        // even though the rail ignores the pointer while hidden.
+        // The menu it opens is placed in the top layer by the anchored popover,
+        // but it's still inside the rail, which ignores the pointer while
+        // hidden, so the menu has to take the pointer itself.
         .dropdown-menu {
             pointer-events: auto;
         }
@@ -385,11 +386,10 @@
         pointer-events: auto;
     }
 
-    // The rail translates and fades in, which makes it a stacking context, so
-    // the menu it opens was painted under the next message (its image covered
-    // the items and swallowed the clicks). While a menu is open the rail goes
-    // to the top of the chat, and stays visible even if the pointer leaves
-    // before the menu closes.
+    // While a menu is open the rail goes to the top of the chat and stays
+    // visible even if the pointer leaves before the menu closes. The menu
+    // itself is in the top layer, so the rail's stacking context no longer
+    // paints over it.
     .chatbox .chat-msg:has(.dropdown-menu.show) .chat-msg__quick-actions {
         z-index: 1050;
         opacity: 1;

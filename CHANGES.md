@@ -19,6 +19,8 @@
 - `routeToChat` and `routeToRoom` are removed; link to chats with `xmpp:` URIs
 - Stream Management state moved from `_converse.session` to the connection
 - Resource binding is skipped on stream resumption; listen to `streamResumed`
+- Modals no longer fire `*.bs.modal` events; listen to `converse:modal:*`
+- Modals close on `data-converse-dismiss`, no longer on `data-bs-dismiss`
 
 ### Features
 
@@ -31,6 +33,10 @@
 - #4201: Shareable links to contacts and groupchats, with a landing page
 - Full XEP-0172 User Nickname support
 - New `@converse/daemon` and `@converse/cli` packages for terminals and agents
+- `converse rooms create` and `rooms config` set up a groupchat from a spec file
+- `converse accounts register` registers an account, with an invite if needed
+- `api.account.register()` and `api.account.form` for in-band registration
+- The daemon never creates a groupchat on a join, nor with the server's defaults
 - 1:1 audio calls over Jingle (XEP-0167, XEP-0353 and XEP-0215)
 - Record and send voice messages with the opt-in `converse-voice-messages`
 - Search groupchats with XEP-0433; suggestions show their participant counts
@@ -53,16 +59,22 @@
 - New hooks for plugins: `getComposerPanels` and `getAttachmentMenuItems`
 - New `api.connection.remembered()`, `api.connection.retry()`
 - New `api.notifications.isNotable()` and `api.promises.renew()`
+- New `MUC.onCreated()`, called when our join created the groupchat, to override
+- New `api.rooms.config`, `exists`, `destroy` and `api.rooms.affiliations.grant`
 - `api.send` returns whether it sent; `api.settings.extend` can deep-merge
+- `muc_ping_interval` checks that silent groupchats still have us (XEP-0410)
+- A restarted daemon resumes its stream, if the server still holds it
 
 ### Fixes
 
+- #1440: Converse no longer clashes with Bootstrap on the hosting page
 - #4132: The emoji picker no longer crashes when emoji.json can't be loaded
 - Credentials that a plugin supplies log in to the account they name
 - `api.send` and `api.sendIQ` refuse to send before login has finished
 - Reconnecting no longer gives up when a retry fails before login
 - A failed connection is retried over the other transport, if configured
 - `connected`, not `reconnected`, fires when the first connection is a retry
+- A groupchat that has dropped us is rejoined, also when it says so only later
 - No password reset tab for logins without a password, such as anonymous
 - An open dialog no longer stays on screen after logging out
 - Logging out on a trusted device kept the chats open
@@ -89,7 +101,11 @@
 - Fewer vCard fetches on session resumption and on groupchat presences
 - A rejected write to browser extension storage now fires an `error` event
 - A daemon that lost a simultaneous start no longer takes over later
+- A daemon refused by a members-only groupchat says why, not that it timed out
+- `api.rooms.get` creates groupchats with the chatboxes registry's MUC class
+- `auto_configure` refuses room settings the server lacks, rather than drop them
 - Five documented configuration defaults, such as `theme`, are corrected
+- Rejoining a groupchat no longer lists the same occupant twice
 
 ### Other changes
 
@@ -98,6 +114,8 @@
 - The source is exported as `converse.js/src/*`, for projects that bundle it
 - `dist/converse.js` can be bundled; serve `dist/chunkjs/` and libomemo with it
 - `localforage-webextensionstorage-driver` is no longer a dependency
+- Modals are native dialogs; the back gesture closes them on mobile
+- Menus are native popovers, so scrolling panes no longer clip them
 - `strophe.js` is bumped to 6.0.0 and `@converse/log` to 0.1.0
 
 ## 14.0.1 (2026-10-17)

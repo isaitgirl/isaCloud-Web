@@ -38,7 +38,7 @@ export function addShortcuts() {
         matches: (ev) => isAltShift(ev) && (ev.code === 'KeyC' || ev.keyCode === 67),
         handler: () => {
             // A modal keeps the focus while it is open.
-            if (document.querySelector('.modal.show')) return;
+            if (document.querySelector('dialog.modal[open]')) return;
             if (api.apps.getActive?.()?.name !== 'chat') return;
             const chat = getActiveChat();
             if (!chat) return;

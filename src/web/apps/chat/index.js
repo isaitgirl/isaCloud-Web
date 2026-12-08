@@ -49,7 +49,7 @@ async function focusComposerAfterOpen(jid) {
     if (!form || request !== focus_request || !view.isConnected) return;
 
     // A join/nickname/password modal that is still open keeps the focus.
-    if (document.querySelector('#converse-modals .modal.show, .modal.show')) return;
+    if (document.querySelector('dialog.modal[open]')) return;
 
     view.maybeFocus();
 }
@@ -63,7 +63,7 @@ async function focusComposerAfterOpen(jid) {
  * @param {KeyboardEvent} ev
  */
 function onPlaceholderEscape(ev) {
-    if (ev.key !== 'Escape' || ev.defaultPrevented || document.querySelector('.modal.show')) return;
+    if (ev.key !== 'Escape' || ev.defaultPrevented || document.querySelector('dialog.modal[open]')) return;
 
     const active = document.activeElement;
     if (active?.matches?.('input, textarea, [contenteditable="true"]')) return;

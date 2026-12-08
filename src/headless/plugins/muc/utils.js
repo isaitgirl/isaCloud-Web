@@ -7,8 +7,27 @@ import { safeSave } from '../../utils/init.js';
 import { CHATROOMS_TYPE } from '../../shared/constants.js';
 import { addUnloadListener, isAppHidden } from '../../utils/environment.js';
 import { getInitSettings } from '../../shared/settings/utils.js';
+import { TimeoutError } from '../../shared/errors.js';
+import { parseErrorStanza } from '../../shared/parsers.js';
 
 const { Strophe, sizzle, u } = converse.env;
+
+/**
+ * Sends an IQ to a groupchat, or its service, and throws what it was turned
+ * down with as an error: a {@link StanzaError}, a {@link TimeoutError} if
+ * nothing answered, or the error {@link api.sendIQ} threw, such as one for
+ * being offline.
+ * @param {import('strophe.js').Builder} iq
+ * @returns {Promise<Element>} The result
+ */
+export async function sendRoomIQ(iq) {
+    try {
+        return await api.sendIQ(iq);
+    } catch (e) {
+        const error = await parseErrorStanza(/** @type {Element|Error|null} */ (e));
+        throw error ?? new TimeoutError(`${iq.tree().getAttribute('to')} didn't answer`);
+    }
+}
 
 /**
  * Returns the MUC service to use for new groupchats.
@@ -141,6 +160,38 @@ export function disconnectChatRooms() {
     return _converse.state.chatboxes
         .filter((m) => m.get('type') === CHATROOMS_TYPE)
         .forEach((m) => m.session.save({ 'connection_status': converse.ROOMSTATUS.DISCONNECTED }));
+}
+
+let keep_entered_timer;
+
+/**
+ * Checks every so often that we're still in the MUCs we've entered, if
+ * `muc_ping_interval` is set.
+ */
+export function startKeepingEntered() {
+    stopKeepingEntered();
+    const interval = api.settings.get('muc_ping_interval');
+    if (!(interval > 0)) return;
+
+    // Caught, as an unhandled rejection would end a Node.js process.
+    keep_entered_timer = setInterval(
+        () => keepRoomsEntered().catch((e) => log.error(e)),
+        Math.min(interval, 60) * 1000,
+    );
+    // Mustn't keep Node.js running.
+    keep_entered_timer.unref?.();
+}
+
+export function stopKeepingEntered() {
+    clearInterval(keep_entered_timer);
+}
+
+async function keepRoomsEntered() {
+    if (!api.connection.authenticated()) return;
+
+    const silence = api.settings.get('muc_ping_interval') * 1000;
+    const rooms = /** @type {import('./muc.js').default[]} */ (await api.rooms.get());
+    rooms.filter((room) => room.session).forEach((room) => room.keepEntered(silence).catch((e) => log.error(e)));
 }
 
 export async function onWindowStateChanged() {
@@ -295,7 +346,17 @@ export function onBeforeTearDown() {
         .where({ 'type': CHATROOMS_TYPE })
         // A MUC loaded while there was no connection is still waiting to be entered.
         .filter((muc) => muc.session?.get('connection_status') !== converse.ROOMSTATUS.OFFLINE)
-        .forEach((muc) => safeSave(muc.session, { 'connection_status': converse.ROOMSTATUS.DISCONNECTED }));
+        .forEach((muc) =>
+            safeSave(muc.session, {
+                connection_status: converse.ROOMSTATUS.DISCONNECTED,
+                // So that a resumed stream finds us still in it, also after a
+                // reconnection that took more than one attempt.
+                was_entered:
+                    muc.session.get('connection_status') === converse.ROOMSTATUS.ENTERED ||
+                    (muc.session.get('connection_status') === converse.ROOMSTATUS.DISCONNECTED &&
+                        !!muc.session.get('was_entered')),
+            }),
+        );
 }
 
 /**

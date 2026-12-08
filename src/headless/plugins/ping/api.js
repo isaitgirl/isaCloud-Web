@@ -2,9 +2,10 @@ import _converse from '../../shared/_converse.js';
 import api from '../../shared/api/index.js';
 import converse from '../../shared/api/public.js';
 import log from '@converse/log';
+import { sendPing } from '../../shared/actions.js';
 import { setLastStanzaDate } from './utils.js';
 
-const { Strophe, u, stx } = converse.env;
+const { Strophe, u } = converse.env;
 
 /**
  * The local name of the first child of an `<error/>`, such as
@@ -26,11 +27,14 @@ export default {
      *  If the ping is sent out to the user's bare JID and no response is received it will attempt to reconnect.
      * @param {number} [timeout] - The amount of time in
      *  milliseconds to wait for a response. The default is 10000;
+     * @param {Object} [options]
+     * @param {boolean} [options.reconnect=true] - Whether a ping of our server that times out reconnects
      * @returns {Promise<boolean|null>}
-     *  Whether the pinged entity responded with a non-error IQ stanza.
+     *  Whether the pinged entity responded with a non-error IQ stanza. For our own server,
+     *  whether it responded at all, since an error from it still shows the connection works.
      *  If we already know we're not connected, no ping is sent out and `null` is returned.
      */
-    async ping(jid, timeout) {
+    async ping(jid, timeout, { reconnect = true } = {}) {
         if (!api.connection.authenticated()) {
             log.debug("Not pinging when we know we're not authenticated");
             return null;
@@ -42,28 +46,21 @@ export default {
         setLastStanzaDate(new Date());
         const bare_jid = _converse.session.get('bare_jid');
         jid = jid || Strophe.getDomainFromJid(bare_jid);
-        const iq = stx`
-            <iq type="get"
-                to="${jid}"
-                id="${u.getUniqueId('ping')}"
-                xmlns="jabber:client">
-                <ping xmlns="${Strophe.NS.PING}"></ping>
-            </iq>`;
-
-        const result = await api.sendIQ(iq, timeout || 10000, false);
+        const result = await sendPing(jid, timeout || 10000);
         if (result === null) {
             log.warn(`Timeout while pinging ${jid}`);
             if (jid === Strophe.getDomainFromJid(bare_jid)) {
                 // Only a ping to our own domain says anything about the connection.
                 api.trigger('diagnosticEvent', { 'event': 'ping_timeout', 'timeout_ms': timeout || 10000 });
-                api.connection.reconnect();
+                if (reconnect) api.connection.reconnect();
             }
             return false;
         } else if (u.isErrorStanza(result)) {
             log.error(`Error while pinging ${jid}`);
             log.error(result);
             api.trigger('diagnosticEvent', { 'event': 'ping_error', 'condition': getErrorCondition(result) });
-            return false;
+            // An error from our own server still shows that the connection works.
+            return jid === Strophe.getDomainFromJid(bare_jid);
         }
         return true;
     },
