@@ -4,6 +4,7 @@
  */
 import { _converse, api, constants, converse, u } from '@converse/headless';
 import { __ } from 'i18n';
+import { isArchived } from 'shared/chat/archive.js';
 
 const { dayjs } = converse.env;
 const { CHATROOMS_TYPE, PRIVATE_CHAT_TYPE } = constants;
@@ -183,6 +184,45 @@ export function getLastActivity(model) {
     const message_ms = message ? toMilliseconds(message.get('time')) : undefined;
     if (message_ms) return message_ms;
     return model.get('recent_activity') || model.get('time_opened') || 0;
+}
+
+/**
+ * Whether an archived conversation has activity that should bring it back to
+ * the recent list. In a 1:1 chat any message from the other person counts; in a
+ * group or channel only a mention of our nickname does, so ordinary room
+ * chatter stays out. Only messages newer than `archived_at` count: the
+ * collection is ordered by time, so the scan stops at the first message that
+ * predates the archive.
+ * @param {Model} model
+ * @returns {boolean}
+ */
+export function hasRevivingActivity(model) {
+    if (!isArchived(model)) return false;
+
+    // Archiving marks the conversation as read and clears the counters, so an
+    // unread count now means activity after the archive: any incoming message
+    // in a 1:1 chat, or a mention in a group/channel (where `num_unread` counts
+    // mentions only). This also covers live messages when the server clock and
+    // this browser disagree.
+    if ((model.get('num_unread') || 0) > 0) return true;
+
+    const archived_at = Number(model.get('archived_at')) || 0;
+    const messages = model.messages?.models ?? [];
+    const is_room = model.get('type') === CHATROOMS_TYPE;
+
+    for (let i = messages.length - 1; i >= 0; i--) {
+        const message = messages[i];
+        const time = toMilliseconds(message.get('time'));
+        if (time === undefined) continue;
+        if (time <= archived_at) break;
+        if (!isDisplayableMessage(message)) continue;
+        if (message.get('sender') === 'me') continue;
+        if (!is_room) return true;
+        // `isUserMentioned` reads `references` without checking it.
+        if (!Array.isArray(message.get('references'))) continue;
+        if (model.isUserMentioned?.(message)) return true;
+    }
+    return false;
 }
 
 /**

@@ -252,11 +252,10 @@ $blue: #1780ad;
             font-weight: 600;
         }
 
-        // The right-hand column: the activity time and, on pinned rows, the
-        // pin indicator. Pinned rows reserve space on the right for the row
-        // menu, which is positioned over the row's right edge when it appears,
-        // so the pin never ends up underneath it. Unpinned rows keep the time
-        // against the edge; it is hidden while the menu is shown.
+        // The right-hand column: the activity time plus, on pinned rows, the
+        // pin indicator. Every row reserves room on the right for the archive
+        // button, which is positioned over the row's right edge, so neither
+        // the time nor the pin ends up underneath it.
         &__meta {
             display: flex;
             flex: 0 0 auto;
@@ -265,10 +264,7 @@ $blue: #1780ad;
             align-items: flex-end;
             gap: 2px;
             margin-top: 2px;
-        }
-
-        &.pinned &__meta {
-            padding-right: 30px;
+            padding-right: 44px;
         }
 
         &__pin {
@@ -349,41 +345,68 @@ $blue: #1780ad;
             }
         }
 
-        &__action.btn-group {
-            position: absolute;
-            top: 50%;
-            right: 8px;
-            transform: translateY(-50%);
-            opacity: 0;
-            transition: opacity 0.15s ease;
-        }
+        // Archive button. It is a sibling of the row link, so a click never
+        // opens the conversation. It sits on the right edge of the row, where
+        // the row menu used to be, vertically centred. It is shown on
+        // hover/focus on the desktop; on touch screens there is no hover, so it
+        // stays visible. The changelog row keeps its own placement, in the
+        // bottom-right corner, from its plugin's stylesheet.
+        &:not(.recent-item--changelog) {
+            .recent-item__archive {
+                position: absolute;
+                top: 50%;
+                right: 8px;
+                transform: translateY(-50%);
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 32px;
+                height: 32px;
+                padding: 0;
+                border: 0;
+                border-radius: 8px;
+                background: transparent;
+                color: var(--subdued-color, #6c757d);
+                cursor: pointer;
+                opacity: 0;
+                transition: opacity 0.15s ease;
 
-        &:hover &__action.btn-group,
-        &:focus-within &__action.btn-group {
-            opacity: 1;
-        }
+                converse-icon,
+                converse-icon svg,
+                svg {
+                    color: inherit;
+                    fill: currentColor;
+                }
 
-        // The row menu's button: discreet, so it does not compete with the
-        // unread badge.
-        &__action.btn-group svg {
-            fill: var(--subdued-color, #6c757d);
-        }
+                &:hover,
+                &:focus-visible {
+                    color: $pink;
 
-        // On touch screens there is no hover: the menu stays visible, under
-        // the time.
-        @media (hover: none) {
-            &__action.btn-group {
-                top: auto;
-                bottom: 6px;
-                transform: none;
-                opacity: 0.7;
+                    converse-icon,
+                    converse-icon svg,
+                    svg {
+                        color: $pink;
+                        fill: currentColor;
+                    }
+                }
+
+                &:focus-visible {
+                    outline: 2px solid $pink;
+                    outline-offset: 2px;
+                }
             }
         }
 
-        @media (hover: hover) {
-            &:hover &__time,
-            &:focus-within &__time {
-                visibility: hidden;
+        &:hover,
+        &:focus-within {
+            .recent-item__archive {
+                opacity: 1;
+            }
+        }
+
+        @media (hover: none) {
+            &:not(.recent-item--changelog) .recent-item__archive {
+                opacity: 1;
             }
         }
     }
@@ -433,6 +456,59 @@ $blue: #1780ad;
         .items-list .list-item .open-room {
             height: auto;
             align-items: center;
+        }
+
+        // An archived conversation keeps its row here, under the name, so it is
+        // not taken for a contact without one. The name and the label share a
+        // column, so the label sits on a second line; the ellipsis stays on the
+        // name and never cuts the label.
+        .list-item .open-chat,
+        .items-list .list-item .open-room {
+            display: flex;
+            align-items: center;
+        }
+        .contact-name-block,
+        .room-name-block {
+            display: flex;
+            flex: 1 1 auto;
+            flex-direction: column;
+            min-width: 0;
+        }
+        // A row with the archived label under the name needs a second line;
+        // the roster rows otherwise have a fixed height.
+        .roster-group-contacts .list-item,
+        .notes-to-self {
+            height: auto;
+            min-height: 2.5em;
+        }
+        .contact-name-block .contact-name,
+        .room-name {
+            overflow: hidden;
+            max-width: 100%;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .room-name-line {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            min-width: 0;
+        }
+        .archived-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: var(--subdued-color, #6c757d);
+            font-size: 12px;
+            font-weight: 400;
+            line-height: 1.2;
+
+            converse-icon svg {
+                fill: currentColor;
+            }
+        }
+        .room-name-block .archived-label {
+            padding-top: 0;
         }
     }
 }

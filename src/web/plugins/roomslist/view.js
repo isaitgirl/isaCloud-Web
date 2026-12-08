@@ -1,6 +1,7 @@
 import { _converse, api, converse, u, constants } from '@converse/headless';
 import { __ } from 'i18n';
 import 'plugins/muc-views/modals/muc-details.js';
+import { unarchiveConversation } from 'shared/chat/archive.js';
 import { CustomElement } from 'shared/components/element.js';
 import RoomsListModel from './model.js';
 import tplRoomslist from './templates/roomslist.js';
@@ -88,7 +89,7 @@ export class RoomsList extends CustomElement {
 
     /** @param {import('@converse/headless').Model} model */
     renderIfRelevantChange(model) {
-        const attrs = ['closed', 'hidden', 'name', 'num_unread', 'num_unread_general', 'has_activity'];
+        const attrs = ['archived', 'closed', 'hidden', 'name', 'num_unread', 'num_unread_general', 'has_activity'];
         const changed = model.changed || {};
         if (u.muc.isChatRoom(model) && Object.keys(changed).filter((m) => attrs.includes(m)).length) {
             this.requestUpdate();
@@ -155,6 +156,16 @@ export class RoomsList extends CustomElement {
             const room = await api.rooms.get(jid);
             room.close();
         }
+    }
+
+    /** @param {Event} ev */
+    unarchiveRoom(ev) {
+        ev.preventDefault();
+        const target = /** @type {HTMLElement} */ (ev.currentTarget);
+        const jid = target.getAttribute('data-room-jid');
+        const room = _converse.state.chatboxes?.get(jid);
+        if (room) unarchiveConversation(room);
+        this.requestUpdate();
     }
 
     /** @param {Event} ev */

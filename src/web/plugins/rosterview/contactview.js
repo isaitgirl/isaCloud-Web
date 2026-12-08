@@ -4,6 +4,7 @@ import tplRequestingContact from './templates/requesting_contact.js';
 import tplRosterItem from './templates/roster_item.js';
 import tplUnsavedContact from './templates/unsaved_contact.js';
 import { __ } from 'i18n';
+import { unarchiveConversation } from 'shared/chat/archive.js';
 import { blockContact, declineContactRequest, removeContact } from './utils.js';
 
 export default class RosterContactView extends ObservableElement {
@@ -32,7 +33,24 @@ export default class RosterContactView extends ObservableElement {
         this.listenTo(this.model, 'vcard:add', () => this.requestUpdate());
         this.listenTo(this.model, 'vcard:change', () => this.requestUpdate());
         this.listenTo(this.model, 'presence:change', () => this.requestUpdate());
+        this.watchChatbox();
         this.updateFollowable();
+    }
+
+    /**
+     * The archive state lives on the chatbox rather than on the contact, so the
+     * menu follows the chatbox and "Unarchive" appears and disappears with it.
+     * The chatbox may not exist yet when the contact row is first rendered.
+     */
+    watchChatbox() {
+        const { chatboxes } = _converse.state;
+        const jid = this.model.get('jid');
+        const chatbox = chatboxes?.get(jid);
+        if (chatbox) {
+            this.listenTo(chatbox, 'change:archived', () => this.requestUpdate());
+        } else if (chatboxes) {
+            this.listenTo(chatboxes, 'add', (model) => model.get('jid') === jid && this.watchChatbox());
+        }
     }
 
     /**
@@ -87,6 +105,20 @@ export default class RosterContactView extends ObservableElement {
     openChat(ev) {
         ev?.preventDefault?.();
         api.trigger('openConversation', { view: 'chat', jid: this.model.get('jid') });
+    }
+
+    /**
+     * Brings this contact's archived conversation back to the recent list.
+     * The chatbox is where the archive state lives; a contact who was never
+     * talked to has none.
+     * @param {MouseEvent} ev
+     */
+    unarchiveChat(ev) {
+        ev?.preventDefault?.();
+        const chatbox = _converse.state.chatboxes?.get(this.model.get('jid'));
+        if (!chatbox) return;
+        unarchiveConversation(chatbox);
+        this.requestUpdate();
     }
 
     /**

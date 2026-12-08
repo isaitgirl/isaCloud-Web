@@ -150,7 +150,7 @@ describe('Requesting Contacts', function () {
             await u.waitUntil(() => rosterview.querySelectorAll('.roster-group li').length);
 
             const req_contact = sizzle(`.contact-name:contains("${contact.getDisplayName()}")`, rosterview).pop();
-            req_contact.parentElement.parentElement.querySelector('.accept-xmpp-request').click();
+            req_contact.closest('.list-item').querySelector('.accept-xmpp-request').click();
 
             const modal = _converse.api.modal.get('converse-accept-contact-request-modal');
             await u.waitUntil(() => u.isVisible(modal), 1000);
@@ -215,7 +215,7 @@ describe('Requesting Contacts', function () {
             const req_contact = await u.waitUntil(() =>
                 sizzle(".contact-name:contains('" + name + "')", rosterview).pop(),
             );
-            req_contact.parentElement.parentElement.querySelector('.decline-xmpp-request').click();
+            req_contact.closest('.list-item').querySelector('.decline-xmpp-request').click();
             await u.waitUntil(() => _converse.api.confirm.calls.count);
             await u.waitUntil(() => contact.unauthorize.calls.count());
             // There should now be one less contact

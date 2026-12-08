@@ -1,7 +1,10 @@
 import { html } from 'lit';
 import { __ } from 'i18n';
+import { _converse } from '@converse/headless';
+import { isArchived } from 'shared/chat/archive.js';
 import { getUnreadMsgsDisplay } from 'shared/chat/utils.js';
-import { tplDetailsButton } from './roster_item.js';
+import tplArchivedLabel from 'shared/chat/templates/archived-label.js';
+import { tplDetailsButton, tplUnarchiveButton } from './roster_item.js';
 
 /**
  * @param {import('../contactview').default} el
@@ -13,6 +16,8 @@ export default (el) => {
     const i18n_accept = __('Click to accept the contact request from %1$s (XMPP address: %2$s)', display_name, jid);
     const i18n_decline = __('Click to decline the contact request from %1$s (XMPP address: %2$s)', display_name, jid);
     const i18n_chat = __('Click to chat with %1$s (XMPP address: %2$s)', display_name, jid);
+    const unarchive = tplUnarchiveButton(el);
+    const archived = isArchived(_converse.state.chatboxes?.get(jid));
     const btns = [
         html`<a
             class="dropdown-item accept-xmpp-request"
@@ -26,6 +31,7 @@ export default (el) => {
             ${__('Accept as contact')}
         </a>`,
         tplDetailsButton(el),
+        ...(unarchive ? [unarchive] : []),
         html`<a
             class="dropdown-item decline-xmpp-request"
             role="button"
@@ -56,7 +62,10 @@ export default (el) => {
                 ></converse-avatar>
             </span>
             ${num_unread ? html`<span class="msgs-indicator badge">${num_unread}</span>` : ''}
-            <span class="contact-name ${num_unread ? 'unread-msgs' : ''}">${display_name}</span>
+            <span class="contact-name-block">
+                <span class="contact-name ${num_unread ? 'unread-msgs' : ''}">${display_name}</span>
+                ${archived ? tplArchivedLabel() : ''}
+            </span>
         </a>
         <span class="contact-actions">
             <converse-dropdown class="btn-group dropstart list-item-action" .items=${btns}></converse-dropdown>
