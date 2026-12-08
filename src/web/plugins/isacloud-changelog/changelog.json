@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "v15-57",
+      "date": "08/12/2026",
+      "items": [
+        {
+          "title": "🔐 Uma aba por vez, mensagens sempre legíveis",
+          "text": "com o isaCloud aberto em duas abas, algumas mensagens criptografadas chegavam ilegíveis para quem recebia. Agora a segunda aba avisa que o chat já está aberto e, com um toque em “Usar nesta aba”, ele passa para ela."
+        }
+      ]
+    },
+    {
       "version": "v15-56",
       "date": "08/12/2026",
       "items": [

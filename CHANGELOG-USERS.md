@@ -1,12 +1,18 @@
 # Novidades do isaCloud Web 💬💜
 
-Versão atual: **v15-56** · atualizada em **08/12/2026**
+Versão atual: **v15-57** · atualizada em **08/12/2026**
 
 O isaCloud Web é o chat da comunidade isaCloud: conversa boa, segurança de
 verdade e um cantinho com a nossa cara. Aqui está tudo o que já chegou em
 <https://chat.isacloud.cc>, release por release.
 
 ## 📅 Todas as releases
+
+### v15-57 — 08/12/2026
+
+- 🔐 **Uma aba por vez, mensagens sempre legíveis:** com o isaCloud aberto em duas abas,
+  algumas mensagens criptografadas chegavam ilegíveis para quem recebia. Agora a segunda aba
+  avisa que o chat já está aberto e, com um toque em “Usar nesta aba”, ele passa para ela.
 
 ### v15-56 — 08/12/2026
 

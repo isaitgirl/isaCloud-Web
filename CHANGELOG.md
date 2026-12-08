@@ -7,6 +7,25 @@ A versão segue o formato `v15-<build>`. O build começa em **0** no primeiro
 commit do fork (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação**. A
 release atual fica registrada em [RELEASE-ISACLOUD.md](RELEASE-ISACLOUD.md).
 
+## v15-57 — 2026-12-08 (`d378a688e`)
+
+- `feat(isacloud)`: uma aba ativa por vez. Duas abas logadas dividem o IndexedDB, mas cada
+  uma guarda as sessões OMEMO em memória; a que gravava por último deixava a outra cifrando
+  com chaves já usadas, e as mensagens não abriam em lugar nenhum (Gajim “could not be
+  decrypted”, iOS com aviso genérico, Android em silêncio). Plugin
+  `isacloud-single-tab` (`isacloud_single_tab: true` na página): Web Lock por origem
+  segurado enquanto a página vive, conferido no gancho `attachSession` antes de qualquer
+  carga. A segunda aba espera 2 s e mostra “O isaCloud está aberto em outra aba” com “Usar
+  nesta aba”; o clique avisa a ativa por `BroadcastChannel`, ela recarrega (salvando no
+  `pagehide`) e cai no mesmo aviso. Aba congelada que não responde perde a trava em 8 s.
+- `fix(roster)`: presença criada antes de o `Presences.fetch` terminar era tirada da coleção
+  pelo `set()` do fetch e ficava sem storage; todo save lançava “A 'url' property or function
+  must be specified”. `onStatusInitialized` e `setPresence` esperam `presences.initialized`.
+- `test`: 8 specs do plugin (Web Locks reais, troca cooperativa, roubo da trava de aba
+  congelada, login barrado e liberado) e 1 da presença (falha sem a correção). Suíte
+  reduzida 815 + 110, headless 820, lint e `types:check`; troca de aba conferida com OMEMO
+  no Prosody local nos dois sentidos.
+
 ## v15-56 — 2026-12-08 (`21b52b411`)
 
 - `chore(upstream)`: merge do `upstream/master` até `c8591e999e` (48 commits desde
