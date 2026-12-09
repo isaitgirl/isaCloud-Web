@@ -1,10 +1,10 @@
-import { ASCII_REPLACE_REGEX, CODEPOINTS_REGEX } from './regexes.js';
+import { ASCII_REPLACE_REGEX, CODEPOINTS_REGEX, MODERN_EMOJI_REGEX } from './regexes.js';
 import { unescapeHTML } from '../../utils/html.js';
 import converse from '../../shared/api/public.js';
 import _converse from '../../shared/_converse.js';
 import { SHORTNAME_RE } from './constants.js';
 
-const { u } = converse.env;
+const { Strophe, u } = converse.env;
 
 // Closured cache
 const emojis_by_attribute = {};
@@ -307,22 +307,72 @@ function shortnamesToUnicode(str) {
 }
 
 /**
- * Determines whether the passed in string is just a single emoji shortname;
+ * The text a message displays, which is the base for `is_only_emojis`.
+ *
+ * A reply's raw body starts with the XEP-0461 `>`-quoted fallback, which the UI
+ * hides, so remove it by its fallback range (counted in code points). The emoji
+ * plugin can run before web plugins synthesize a fallback for an
+ * `<isacloud-quote>` or for an old `>` citation, so drop a leading `>` block
+ * too when the message has no reply id (the same rule the display uses).
+ * Encrypted messages use their decrypted `plaintext`.
+ *
+ * @param {Partial<import('../../shared/types').MessageAttributes>} attrs
+ * @returns {string}
+ */
+export function getVisibleText(attrs) {
+    const raw = attrs.plaintext || attrs.body;
+    if (!raw) return '';
+
+    const chars = [...raw];
+    const fallback = attrs.fallback?.[Strophe.NS.REPLY];
+    if (fallback && Number.isFinite(fallback.start) && Number.isFinite(fallback.end) && fallback.end > fallback.start) {
+        return (chars.slice(0, fallback.start).join('') + chars.slice(fallback.end).join('')).trim();
+    }
+
+    if (!attrs.reply_to_id && raw.startsWith('>')) {
+        const lines = raw.split('\n');
+        let count = 0;
+        while (count < lines.length && lines[count].startsWith('>')) count++;
+        return lines.slice(count).join('\n').trim();
+    }
+
+    return raw.trim();
+}
+
+/**
+ * Whether a whitespace-separated word is exactly one emoji, either a known
+ * shortname/unicode emoji or a newer one covered by {@link MODERN_EMOJI_REGEX}.
+ * @param {string} word
+ * @returns {boolean}
+ */
+function isEmojiWord(word) {
+    if (!word) return false;
+    if (SHORTNAME_RE.test(word)) {
+        return !!converse.emojis.by_sn?.[word];
+    }
+    const unicode = u.emojis.shortnamesToUnicode(word);
+    const refs = getCodePointReferences(unicode);
+    if (refs.length === 1 && word === refs[0]['emoji']) {
+        return true;
+    }
+    return MODERN_EMOJI_REGEX.test(word);
+}
+
+/**
+ * Determines whether the passed in string is one to three emojis (and nothing
+ * else), including shortnames and emojis added after Twemoji 12.1.6.
  * @namespace u
  * @method u.isOnlyEmojis
- * @param {String} text - A string which might be just an emoji shortname
+ * @param {String} text - A string which might be just emoji(s)
  * @returns {Boolean}
  */
 export function isOnlyEmojis(text) {
+    if (typeof text !== 'string') return false;
     const words = text.trim().split(/\s+/);
     if (words.length === 0 || words.length > 3) {
         return false;
     }
-    const emojis = words.filter((text) => {
-        const refs = getCodePointReferences(u.emojis.shortnamesToUnicode(text));
-        return refs.length === 1 && (text === refs[0]['shortname'] || text === refs[0]['emoji']);
-    });
-    return emojis.length === words.length;
+    return words.every(isEmojiWord);
 }
 
 /**
@@ -354,6 +404,7 @@ Object.assign(u, {
         getCodePointReferences,
         getEmojisByAttribute,
         getShortnameReferences,
+        getVisibleText,
         isOnlyEmojis,
         shortnamesToUnicode,
     },
