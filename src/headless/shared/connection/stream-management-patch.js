@@ -20,6 +20,10 @@
  * byte-for-byte what the server already received. `trackOutbound` is only
  * handed the StanzaView, hence the module-level element around the original
  * `_queueData` call, where the element is still available.
+ *
+ * The same copy is what gets re-sent on every resumption, so a stanza too big
+ * for one WebSocket frame would close the stream on each resumption, forever.
+ * Oversized copies are replaced by `SKIPPED_STANZA` (see `MAX_RESEND_BYTES`).
  */
 import log from '@converse/log';
 import _converse from '../_converse.js';
@@ -54,33 +58,100 @@ function getStorageKey(jid) {
 const VALID_STANZA = /^<(?:iq|message|presence)\b[^>]*\sxmlns=/;
 
 /**
- * Drops the unacked stanzas an earlier version persisted after the browser's
- * `XMLSerializer` had stripped their `xmlns` attributes. This is the migration
- * for queues already in storage: loading the page would otherwise bring the
- * corrupted copies back, and the first re-send after a failed `<resume/>` would
- * close the stream again, which no amount of reconnecting fixes.
- *
- * A stripped copy can't be repaired in general, since the namespace it lost is
- * exactly what is missing from the text, so those entries are dropped rather
- * than guessed at. Only the unacknowledged, best-effort queue is affected: at
- * worst a stanza the server never received isn't retried. The pruned queue is
- * persisted, so a later start-up loads it clean.
- * @param {any} sm - The StreamManagement engine, whose state was just loaded.
+ * The largest serialized stanza, in UTF-8 bytes, whose copy is kept for
+ * redelivery. Chromium splits a WebSocket message of about 100 KiB into
+ * continuation frames (64 KiB and 66.5 KiB go out whole), and Prosody closes
+ * the stream on those with 1003 "Continuation frames are not supported". A
+ * stanza that big (a vCard with an avatar, say) cannot be delivered over that
+ * transport anyway, and replaying its copy after each resumption closes the
+ * stream again, so the copy is not kept.
  */
-function discardCorruptedStanzas(sm) {
+const MAX_RESEND_BYTES = 60 * 1024;
+
+/**
+ * Takes the place of the copy of a stanza that is not kept for redelivery (an
+ * oversized one, or one saved without its namespace). Strophe keeps exactly one
+ * entry per countable stanza sent, because the server's `h` acks are matched to
+ * the queue by position, so the entry stays while the stanza is still
+ * unacknowledged, and only its content goes. An empty string is never sent.
+ */
+const SKIPPED_STANZA = '';
+
+/**
+ * The size of a serialized stanza in UTF-8 bytes, which is what the transport
+ * frames, not its length in UTF-16 units.
+ * @param {string} text
+ * @returns {number}
+ */
+function utf8Length(text) {
+    return new TextEncoder().encode(text).length;
+}
+
+/**
+ * Runs `fn`, which is one of the engine's paths that deal with the queue after
+ * a resumption or failure (`_handleResumed`, `_handleFailed`, `_resendPending`),
+ * and makes two adjustments to the engine while it runs.
+ *
+ * - `_reconcile` drops the `SKIPPED_STANZA` entries once it has matched the
+ *   server's `h`. Those entries that are still unacknowledged are stanzas the
+ *   server never counted, and they are never sent again, so keeping them would
+ *   leave an entry no ack ever removes and shift every later `<a h>` by one.
+ *   Only this resumption path does it: on a live session the same entries are
+ *   stanzas that may still be on their way, and the ordinary `<a h>` handles them.
+ * - `_sendRaw` drops `SKIPPED_STANZA` as a guard, for a path that replays the
+ *   queue without reconciling first (no `h` on the nonza).
+ * @param {any} sm - The StreamManagement engine.
+ * @param {() => any} fn
+ * @returns {any}
+ */
+function withSkippedDropped(sm, fn) {
+    const reconcile = sm._reconcile;
+    const send = sm._sendRaw;
+    sm._reconcile = function (h) {
+        reconcile.call(this, h);
+        sm._state.unacked = sm._state.unacked.filter((entry) => entry.stanza !== SKIPPED_STANZA);
+    };
+    sm._sendRaw = (data) => {
+        if (data !== SKIPPED_STANZA) send(data);
+    };
+    try {
+        return fn();
+    } finally {
+        sm._reconcile = reconcile;
+        sm._sendRaw = send;
+    }
+}
+
+/**
+ * Replaces with `SKIPPED_STANZA` the copies, saved by an earlier version, that
+ * `isSkippable` rejects. The entries are kept, not removed, so that the `h`
+ * acks still line up with the queue. Those copies would otherwise be re-sent on
+ * the next resumption: a copy stripped of its namespace closes the stream, and
+ * an oversized one closes it on the frame limit. The pruned queue is persisted,
+ * so a later start-up loads it the same way.
+ * @param {any} sm - The StreamManagement engine, whose state was just loaded.
+ * @param {(stanza: string) => boolean} isSkippable
+ * @param {'no-namespace'|'oversized'} reason
+ */
+function skipUnackedStanzas(sm, isSkippable, reason) {
     const unacked = sm._state?.unacked;
     if (!Array.isArray(unacked)) return;
-    const valid = unacked.filter((entry) => VALID_STANZA.test(entry?.stanza ?? ''));
-    const discarded = unacked.length - valid.length;
-    if (!discarded) return;
-    sm._state.unacked = valid;
+    let skipped = 0;
+    for (const entry of unacked) {
+        if (!entry || entry.stanza === SKIPPED_STANZA) continue;
+        if (isSkippable(entry.stanza)) {
+            entry.stanza = SKIPPED_STANZA;
+            skipped++;
+        }
+    }
+    if (!skipped) return;
     if (typeof sm._persist === 'function') sm._persist();
-    log.debug(`Dropped ${discarded} unacked stanza(s) saved without a namespace.`);
-    // isaCloud: What was dropped, and how much, is what explains a stream that
-    // the server keeps closing. The count is all that's reported: the entries
-    // themselves are XML. Guarded because the engine can be initialized before
-    // the API exists, as in the daemon.
-    _converse?.api?.trigger?.('diagnosticEvent', { 'event': 'sm_queue_pruned', 'count': discarded });
+    log.debug(`Skipped ${skipped} unacked stanza(s) saved with reason ${reason}.`);
+    // isaCloud: What was skipped, and how much, is what explains a stream that
+    // the server keeps closing. The count and the reason are all that's
+    // reported: the entries themselves are XML. Guarded because the engine can
+    // be initialized before the API exists, as in the daemon.
+    _converse?.api?.trigger?.('diagnosticEvent', { 'event': 'sm_queue_pruned', 'count': skipped, reason });
 }
 
 /**
@@ -120,7 +191,27 @@ function applyPatch() {
                     log.debug(e);
                 }
             }
+            // isaCloud: The stanza is still counted, so the `h` acks keep
+            // matching the queue, but its copy is not kept for redelivery.
+            if (typeof view?.serialized === 'string' && utf8Length(view.serialized) > MAX_RESEND_BYTES) {
+                view.serialized = SKIPPED_STANZA;
+            }
             return track_outbound.call(this, view);
+        };
+    }
+
+    // isaCloud: The paths that replay the queue after a resumption or a failure.
+    for (const name of ['_handleResumed', '_handleFailed', '_resendPending']) {
+        const original = sm_proto[name];
+        if (typeof original !== 'function') continue;
+        sm_proto[name] = function (...args) {
+            // A <failed/> without 'h' skips the reconcile, so the salvaged
+            // queue can still hold skipped entries. They were never received
+            // and are not sent, so they must not enter the new session's queue.
+            if (name === '_resendPending' && Array.isArray(this._pendingResend)) {
+                this._pendingResend = this._pendingResend.filter((entry) => entry?.stanza !== SKIPPED_STANZA);
+            }
+            return withSkippedDropped(this, () => original.apply(this, args));
         };
     }
 
@@ -137,7 +228,12 @@ function applyPatch() {
             const result = initialize.call(this, jid);
             // Whatever was just loaded may come from an older version, so it is
             // pruned on every initialization, for any JID.
-            discardCorruptedStanzas(this);
+            skipUnackedStanzas(this, (stanza) => !VALID_STANZA.test(String(stanza)), 'no-namespace');
+            skipUnackedStanzas(
+                this,
+                (stanza) => typeof stanza === 'string' && utf8Length(stanza) > MAX_RESEND_BYTES,
+                'oversized',
+            );
             return result;
         };
     }

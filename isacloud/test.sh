@@ -39,6 +39,8 @@ MAIN_SPECS=(
     src/web/plugins/muc-views/tests/composer-panels.js
     src/web/plugins/muc-views/tests/muc.js
     src/web/plugins/muc-views/tests/muc-list-modal.js
+    src/web/plugins/muc-views/tests/muc-avatar.js # isaCloud: avatar do canal comprimido (frame do WebSocket)
+    src/web/utils/tests/file.js # isaCloud: compressão de avatar
     src/web/plugins/modal/tests/toast-action.js # isaCloud: ação no toast
     src/web/plugins/notifications/tests/notification.js # isaCloud: contador de não lidas no título
     src/web/plugins/profile/tests/
@@ -81,6 +83,7 @@ HEADLESS_SPECS=(
     src/headless/plugins/muc/tests/mam-dedupe.js # isaCloud: dedupe de replay de MAM em sala
     src/headless/tests/reconnection.js # isaCloud: troca de transporte e volta ao WebSocket
     src/headless/tests/diagnostics.js # isaCloud: eventos de diagnóstico da conexão
+    src/headless/shared/connection/tests/stream-management-patch.js # isaCloud: fila do XEP-0198 sem stanza grande
 )
 
 npx vitest run --project main "${MAIN_SPECS[@]}"
