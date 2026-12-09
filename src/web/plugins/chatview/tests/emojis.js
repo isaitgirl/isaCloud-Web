@@ -239,6 +239,36 @@ describe('Emojis', function () {
     });
 
     describe('A Chat Message', function () {
+        const last_msg_text_sel = 'converse-chat-message:last-child .chat-msg__text';
+
+        /** The JID of the contact the specs below receive messages from. */
+        function contactJID() {
+            return mock.cur_names[1].replace(/ /g, '.').toLowerCase() + '@montague.lit';
+        }
+
+        /**
+         * Feed a 1:1 message stanza from a contact and wait for its bubble,
+         * which is the last one in the conversation.
+         * @param {any} _converse
+         * @param {string} body
+         */
+        async function receiveMessage(_converse, body) {
+            const sender_jid = contactJID();
+            _converse.handleMessageStanza(
+                stx`<message from="${sender_jid}"
+                         to="${_converse.api.connection.get().jid}"
+                         type="chat"
+                         id="${_converse.api.connection.get().getUniqueId()}"
+                         xmlns="jabber:client">
+                    <body>${body}</body>
+                    <active xmlns="http://jabber.org/protocol/chatstates"/>
+                </message>`,
+            );
+            const view = await u.waitUntil(() => _converse.chatboxviews.get(sender_jid), 1000);
+            await u.waitUntil(() => view.querySelectorAll('.chat-msg__text').length);
+            return view;
+        }
+
         it(
             "will display larger if it's only emojis",
             mock.initConverse(
@@ -277,23 +307,24 @@ describe('Emojis', function () {
                     );
                     await u.waitUntil(() => view.querySelectorAll('.chat-msg__text').length === 2);
 
-                    let sel = '.message:last-child .chat-msg__text';
-                    await u.waitUntil(() => u.hasClass('chat-msg__text--larger', view.querySelector(sel)));
+                    // `.message:last-child` matched the first message, not the last one.
+                    const last_msg_sel = 'converse-chat-message:last-child .chat-msg__text';
+                    await u.waitUntil(() => view.querySelector(last_msg_sel)?.textContent === '😇 Hello world! 😇 😇');
+                    expect(u.hasClass('chat-msg__text--larger', view.querySelector(last_msg_sel))).toBe(false);
 
                     // Test that a modified message that no longer contains only
                     // emojis now renders normally again.
                     await mock.setComposerText(view, ':poop: :innocent:');
                     await mock.pressComposerKey(view, 'Enter');
                     await u.waitUntil(() => view.querySelectorAll('.chat-msg__text').length === 3);
-                    const last_msg_sel = 'converse-chat-message:last-child .chat-msg__text';
                     await u.waitUntil(() => view.querySelector(last_msg_sel).textContent === '💩 😇');
 
                     expect(mock.composerText(view)).toBe('');
                     await mock.pressComposerKey(view, 'ArrowUp');
                     await u.waitUntil(() => mock.composerText(view) === '💩 😇');
                     expect(view.model.messages.at(2).get('correcting')).toBe(true);
-                    sel = 'converse-chat-message:last-child .chat-msg';
-                    await u.waitUntil(() => u.hasClass('correcting', view.querySelector(sel)), 500);
+                    const msg_sel = 'converse-chat-message:last-child .chat-msg';
+                    await u.waitUntil(() => u.hasClass('correcting', view.querySelector(msg_sel)), 500);
                     const edited_text = mock.composerText(view) + 'This is no longer an emoji-only message';
                     await mock.setComposerText(view, edited_text);
                     await mock.pressComposerKey(view, 'Enter');
@@ -315,8 +346,143 @@ describe('Emojis', function () {
                     await mock.pressComposerKey(view, 'Enter');
                     await u.waitUntil(() => view.querySelectorAll('.chat-msg__text').length === 5);
 
-                    message = view.querySelector('.message:last-child .chat-msg__text');
+                    message = view.querySelector(last_msg_sel);
+                    await u.waitUntil(() => message.textContent === '😄 😃 👿');
                     expect(u.hasClass('chat-msg__text--larger', message)).toBe(true);
+                    expect(u.hasClass('chat-msg__text--single-emoji', message)).toBe(false);
+                },
+            ),
+        );
+
+        it(
+            'renders a received message with a single emoji larger',
+            mock.initConverse(
+                converse,
+                ['chatBoxesFetched'],
+                { 'use_system_emojis': true },
+                async function (_converse) {
+                    await mock.waitForRoster(_converse, 'current');
+                    const view = await receiveMessage(_converse, '😇');
+                    const text = await u.waitUntil(() => view.querySelector(last_msg_text_sel));
+                    await u.waitUntil(() => text.textContent === '😇');
+                    expect(u.hasClass('chat-msg__text--larger', text)).toBe(true);
+                    expect(u.hasClass('chat-msg__text--single-emoji', text)).toBe(true);
+
+                    // The single emoji must actually be rendered larger, not
+                    // just carry the class.
+                    const base_size = parseFloat(getComputedStyle(text.parentElement).fontSize);
+                    const emoji_size = parseFloat(getComputedStyle(text).fontSize);
+                    expect(emoji_size).toBeGreaterThan(base_size * 2);
+                },
+            ),
+        );
+
+        it(
+            'renders a sent message with a single emoji larger',
+            mock.initConverse(
+                converse,
+                ['chatBoxesFetched'],
+                { 'use_system_emojis': true },
+                async function (_converse) {
+                    await mock.waitForRoster(_converse, 'current');
+                    const contact_jid = mock.cur_names[0].replace(/ /g, '.').toLowerCase() + '@montague.lit';
+                    await mock.openChatBoxFor(_converse, contact_jid);
+                    const view = _converse.chatboxviews.get(contact_jid);
+
+                    await mock.setComposerText(view, '😇');
+                    await mock.pressComposerKey(view, 'Enter');
+                    const text = await u.waitUntil(() => view.querySelector(last_msg_text_sel));
+                    await u.waitUntil(() => text.textContent === '😇');
+
+                    expect(u.hasClass('chat-msg__text--larger', text)).toBe(true);
+                    expect(u.hasClass('chat-msg__text--single-emoji', text)).toBe(true);
+                    const last_message = view.model.messages.last();
+                    expect(last_message.get('sender')).toBe('me');
+                    expect(last_message.get('body')).toBe('😇');
+                    expect(last_message.get('is_only_emojis')).toBe(true);
+                },
+            ),
+        );
+
+        it(
+            'renders a cited reply whose visible text is a single emoji larger',
+            mock.initConverse(
+                converse,
+                ['chatBoxesFetched'],
+                { 'use_system_emojis': true },
+                async function (_converse) {
+                    await mock.waitForRoster(_converse, 'current');
+                    // A leading `>` quote with no reply id: the display hides it
+                    // and shows only the emoji.
+                    const view = await receiveMessage(_converse, '> Fulano:\n> oi\n🫠');
+                    const text = await u.waitUntil(() => view.querySelector(last_msg_text_sel));
+                    await u.waitUntil(() => text.textContent.trim() === '🫠');
+
+                    expect(u.hasClass('chat-msg__text--larger', text)).toBe(true);
+                    expect(u.hasClass('chat-msg__text--single-emoji', text)).toBe(true);
+                    const last_message = view.model.messages.last();
+                    expect(last_message.get('reply_to_id')).toBeUndefined();
+                    expect(last_message.get('body')).toBe('> Fulano:\n> oi\n🫠');
+                },
+            ),
+        );
+
+        it(
+            'renders a received message with a recent emoji larger',
+            mock.initConverse(
+                converse,
+                ['chatBoxesFetched'],
+                { 'use_system_emojis': true },
+                async function (_converse) {
+                    await mock.waitForRoster(_converse, 'current');
+                    const view = await receiveMessage(_converse, '🫠');
+                    const text = await u.waitUntil(() => view.querySelector(last_msg_text_sel));
+                    await u.waitUntil(() => text.textContent === '🫠');
+                    expect(u.hasClass('chat-msg__text--larger', text)).toBe(true);
+                    expect(u.hasClass('chat-msg__text--single-emoji', text)).toBe(true);
+                },
+            ),
+        );
+
+        it(
+            'renders a sent message with a recent emoji larger',
+            mock.initConverse(
+                converse,
+                ['chatBoxesFetched'],
+                { 'use_system_emojis': true },
+                async function (_converse) {
+                    await mock.waitForRoster(_converse, 'current');
+                    const contact_jid = mock.cur_names[0].replace(/ /g, '.').toLowerCase() + '@montague.lit';
+                    await mock.openChatBoxFor(_converse, contact_jid);
+                    const view = _converse.chatboxviews.get(contact_jid);
+
+                    await mock.setComposerText(view, '🫠');
+                    await mock.pressComposerKey(view, 'Enter');
+                    const text = await u.waitUntil(() => view.querySelector(last_msg_text_sel));
+                    await u.waitUntil(() => text.textContent === '🫠');
+
+                    expect(u.hasClass('chat-msg__text--larger', text)).toBe(true);
+                    expect(u.hasClass('chat-msg__text--single-emoji', text)).toBe(true);
+                    const last_message = view.model.messages.last();
+                    expect(last_message.get('sender')).toBe('me');
+                    expect(last_message.get('body')).toBe('🫠');
+                    expect(last_message.get('is_only_emojis')).toBe(true);
+                },
+            ),
+        );
+
+        it(
+            'renders a received message with text and emojis normally',
+            mock.initConverse(
+                converse,
+                ['chatBoxesFetched'],
+                { 'use_system_emojis': true },
+                async function (_converse) {
+                    await mock.waitForRoster(_converse, 'current');
+                    const view = await receiveMessage(_converse, '😇 oi');
+                    const text = await u.waitUntil(() => view.querySelector(last_msg_text_sel));
+                    await u.waitUntil(() => text.textContent === '😇 oi');
+                    expect(u.hasClass('chat-msg__text--larger', text)).toBe(false);
                 },
             ),
         );

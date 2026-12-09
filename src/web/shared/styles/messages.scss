@@ -251,6 +251,15 @@
                 padding-bottom: 0.25em;
             }
 
+            // A message with a single emoji gets a noticeably larger emoji
+            // than the one to three emoji case above.
+            .chat-msg__text--single-emoji {
+                line-height: 1.2em;
+                font-size: 3.2em;
+                padding-top: 0.1em;
+                padding-bottom: 0.1em;
+            }
+
             .chat-msg__error {
                 color: var(--error-color);
                 white-space: pre-wrap;

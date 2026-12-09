@@ -1,7 +1,7 @@
 import api from '../../shared/api/index.js';
 import converse from '../../shared/api/public.js';
 import _converse from '../../shared/_converse.js';
-import { getCodePointReferences, getShortnameReferences, isOnlyEmojis } from './utils.js';
+import { getCodePointReferences, getShortnameReferences, getVisibleText, isOnlyEmojis } from './utils.js';
 
 const { Strophe } = converse.env;
 
@@ -46,14 +46,24 @@ export async function updatePopularEmojis(message) {
 }
 
 /**
+ * Recomputes `attrs.is_only_emojis` from the text the message displays.
+ * Mutates `attrs`, for hooks whose chained value is not the message attributes.
  * @param {import('../../shared/types').MessageAttributes} attrs
- * @param {String} text
+ */
+export async function updateIsOnlyEmojis(attrs) {
+    await api.emojis.initialize();
+    const text = getVisibleText(attrs);
+    attrs.is_only_emojis = text ? isOnlyEmojis(text) : false;
+}
+
+/**
+ * Marks a message as only emojis from the text it actually displays, so a
+ * reply's hidden `>` quote doesn't hide the emoji.
+ * @param {import('../../shared/types').MessageAttributes} attrs
  * @returns {Promise<import('../../shared/types').MessageAttributes & { is_only_emojis: boolean }>}
  */
-export async function parseMessage(attrs, text) {
-    await api.emojis.initialize();
-    return {
-        ...attrs,
-        is_only_emojis: text ? isOnlyEmojis(text) : false,
-    };
+export async function parseMessage(attrs) {
+    const result = { ...attrs };
+    await updateIsOnlyEmojis(result);
+    return result;
 }

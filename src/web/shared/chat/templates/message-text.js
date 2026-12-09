@@ -59,6 +59,9 @@ export default (el, tpl_time = '') => {
     // repeat it, even when the original can't be resolved.
     const quote = getReplyQuote(el.model, el.model_with_messages);
     const text = quote.visible_text;
+    const is_only_emojis = el.model.get('is_only_emojis');
+    // A single emoji gets the largest size; two or three keep the smaller one.
+    const is_single_emoji = is_only_emojis && text.trim().split(/\s+/).length === 1;
     const show_oob = el.model.get('oob_url') && text !== el.model.get('oob_url');
     const render_media = api.settings.get('render_media');
 
@@ -67,8 +70,8 @@ export default (el, tpl_time = '') => {
         ${el.model.get('subject') ? html`<div class="chat-msg__subject">${el.model.get('subject')}</div>` : ''}
         <span class="chat-msg__body--wrapper ${error_text ? 'error' : ''}">
             <converse-chat-message-body
-                class="chat-msg__text ${
-                    el.model.get('is_only_emojis') ? 'chat-msg__text--larger' : ''
+                class="chat-msg__text ${is_only_emojis ? 'chat-msg__text--larger' : ''} ${
+                    is_single_emoji ? 'chat-msg__text--single-emoji' : ''
                 } ${spoiler_classes}"
                 .model="${el.model}"
                 hide_url_previews=${el.model.get('hide_url_previews')}

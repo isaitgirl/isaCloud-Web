@@ -9,7 +9,7 @@ import api from '../../shared/api/index.js';
 import converse from '../../shared/api/public.js';
 import EmojiPicker from './picker.js';
 import emojis from './api.js';
-import { parseMessage, registerPEPPushHandler, updatePopularEmojis } from './handlers.js';
+import { parseMessage, registerPEPPushHandler, updateIsOnlyEmojis, updatePopularEmojis } from './handlers.js';
 import PopularEmojis from './popular-emojis.js';
 
 const { Strophe } = converse.env;
@@ -89,9 +89,20 @@ converse.plugins.add('converse-emoji', {
             delete _converse.state.popular_emojis;
         });
 
-        api.listen.on('getOutgoingMessageAttributes', async (_chat, attrs) => parseMessage(attrs, attrs.original_text));
-        api.listen.on('parseMUCMessage', (_chat, attrs) => parseMessage(attrs, attrs.body));
-        api.listen.on('parseMessage', (_chat, attrs) => parseMessage(attrs, attrs.body));
+        api.listen.on('getOutgoingMessageAttributes', async (_chat, attrs) => parseMessage(attrs));
+        api.listen.on('parseMUCMessage', (_chat, attrs) => parseMessage(attrs));
+        api.listen.on('parseMessage', (_chat, attrs) => parseMessage(attrs));
+
+        // The emoji plugin is initialized before OMEMO, so `parseMessage` above
+        // can run before an encrypted message is decrypted. Recompute once the
+        // attributes carry the `plaintext`, just before the message is created.
+        // Mutate `attrs` and return it as the chained hook value, so later
+        // listeners (OMEMO, reactions) still receive the message attributes.
+        api.listen.on('beforeMessageCreated', async (_chatbox, attrs, _data) => {
+            await updateIsOnlyEmojis(attrs);
+            return attrs;
+        });
+
         api.listen.on('sendMessage', async ({ message }) => updatePopularEmojis(message));
     },
 });
