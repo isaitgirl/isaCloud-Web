@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "v15-60",
+      "date": "09/12/2026",
+      "items": [
+        {
+          "title": "😄 Emoji sozinho bem maior",
+          "text": "mensagens com apenas um emoji agora aparecem com o emoji bem maior — enviadas, recebidas e em respostas, inclusive com emojis novos. Mensagens com dois ou três emojis continuam um pouco maiores."
+        }
+      ]
+    },
+    {
       "version": "v15-59",
       "date": "09/12/2026",
       "items": [

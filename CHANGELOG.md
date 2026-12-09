@@ -7,6 +7,23 @@ A versão segue o formato `v15-<build>`. O build começa em **0** no primeiro
 commit do fork (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação**. A
 release atual fica registrada em [RELEASE-ISACLOUD.md](RELEASE-ISACLOUD.md).
 
+## v15-60 — 2026-12-09 (`2ee5ac7fe`)
+
+- `fix(emoji)`: `is_only_emojis` passa a ser calculado sobre o texto visível — remove o
+  fallback XEP-0461 e a citação `>` e usa `plaintext` quando existe —, então respostas com
+  um único emoji também são marcadas. O envio 1:1 passou a usar o `body` (o `original_text`
+  não era preenchido); o recebimento recalcula a flag em `beforeMessageCreated`, depois da
+  descriptografia do OMEMO. A detecção ganhou `MODERN_EMOJI_REGEX` por propriedades Unicode
+  (emoji posteriores ao Twemoji 12.1.6, bandeiras, ZWJ, tons de pele, keycaps e tag
+  sequences). No CSS, 1 emoji usa `3.2em` (`chat-msg__text--single-emoji`) e 2–3 continuam
+  em `1.6em`.
+- `test`: spec novo de `isOnlyEmojis`/`getVisibleText` e cobertura web de envio, recebimento,
+  citação e emoji recente; corrigido o seletor `.message:last-child`, que selecionava a
+  primeira mensagem e mascarava o envio 1:1. Suíte reduzida **845/847** (as duas falhas são
+  externas: rede/redirect do Imgur e um avatar flaky que passou ao reexecutar), suíte headless
+  **835** (os 2 erros assíncronos de OMEMO em `ping/tests/visibility.js` já ocorrem na base),
+  `types:check`, lint e format.
+
 ## v15-59 — 2026-12-09 (`4c82ff83c`)
 
 - `fix(muc)`: o avatar do canal ia sem compressão — o teste era

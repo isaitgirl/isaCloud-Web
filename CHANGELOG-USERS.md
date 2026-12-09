@@ -1,12 +1,18 @@
 # Novidades do isaCloud Web 💬💜
 
-Versão atual: **v15-59** · atualizada em **09/12/2026**
+Versão atual: **v15-60** · atualizada em **09/12/2026**
 
 O isaCloud Web é o chat da comunidade isaCloud: conversa boa, segurança de
 verdade e um cantinho com a nossa cara. Aqui está tudo o que já chegou em
 <https://chat.isacloud.cc>, release por release.
 
 ## 📅 Todas as releases
+
+### v15-60 — 09/12/2026
+
+- 😄 **Emoji sozinho bem maior:** mensagens com apenas um emoji agora aparecem com o emoji
+  bem maior — enviadas, recebidas e em respostas, inclusive com emojis novos. Mensagens com
+  dois ou três emojis continuam um pouco maiores.
 
 ### v15-59 — 09/12/2026
 
