@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import mock from '../../../shared/tests/mock.js';
 import converse from '../../../../dist/converse.js';
 
@@ -371,6 +371,41 @@ describe('The rich chat composer', function () {
             expect(markdown.endsWith('\nabc')).toBe(true);
             // Whatever the editor keeps on the blank first line is not part of the body.
             expect(form.getInputText()).toBe('abc');
+        }),
+    );
+
+    it(
+        'scrolls inside the composer instead of overflowing the form',
+        mock.initConverse(converse, ['chatBoxesFetched'], { view_mode: 'fullscreen' }, async function (_converse) {
+            // Fullscreen applies `--fullpage-max-chat-textarea-height` (15em), which at the
+            // composer's 14px font is 210px.
+            await page.viewport(900, 700);
+            const view = await openChat(_converse);
+            const editable = await u.waitUntil(() => view.querySelector('.chat-rich__editable'));
+            const el = view.querySelector('converse-message-form');
+            // The custom element is inline, so the form it renders is the box that used to
+            // scroll when the text ran out of the composer.
+            const form = view.querySelector('.chat-message-form');
+            const handle = await el.ensureEditor();
+
+            // Twenty lines is well past the max-height.
+            handle.insertText(Array.from({ length: 20 }, (_, i) => `line ${i + 1}`).join('\n'));
+            await u.waitUntil(() => editable.textContent.includes('line 20'));
+            await u.waitUntil(() => editable.scrollHeight > editable.clientHeight);
+
+            // The composer used to be a textarea, which scrolled on its own; a div has to
+            // be told to.
+            const style = getComputedStyle(editable);
+            expect(style.overflowY).toBe('auto');
+            expect(style.maxHeight).not.toBe('none');
+
+            // The text scrolls internally and the composer keeps its max-height.
+            expect(editable.scrollHeight).toBeGreaterThan(editable.clientHeight);
+            expect(editable.clientHeight).toBeLessThanOrEqual(parseFloat(style.maxHeight));
+
+            // Before this, the text ran past the editable and out through the form's
+            // border, so the form scrolled instead of the composer.
+            expect(form.scrollHeight).toBeLessThanOrEqual(form.clientHeight + 1);
         }),
     );
 });

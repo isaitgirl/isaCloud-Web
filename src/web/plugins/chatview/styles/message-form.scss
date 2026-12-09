@@ -23,6 +23,15 @@
                 overflow-wrap: anywhere;
                 white-space: pre-wrap;
 
+                // A textarea scrolled its content once it hit `max-height`; a div does
+                // not, and its default `overflow: visible` let a long message run past
+                // the form's border and focus outline. Scroll inside the composer
+                // instead, leaving its height and the conversation's layout untouched.
+                // `contain` keeps the wheel from carrying on into the message list
+                // once the composer reaches the end.
+                overflow-y: auto;
+                overscroll-behavior: contain;
+
                 // Said explicitly, because the rule that used to size the composer
                 // (`.conversejs textarea`, in _core.scss) is a type selector, and a
                 // contenteditable div matches nothing there. Left to inherit, it would take
