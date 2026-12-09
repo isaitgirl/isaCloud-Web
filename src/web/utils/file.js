@@ -107,45 +107,74 @@ export async function isImageWithAlphaChannel(image_file) {
 }
 
 /**
+ * isaCloud: Compression settings for avatars that go to a vCard (XEP-0054).
+ * The image is sent base64-encoded inside a single stanza, and Chromium splits
+ * a WebSocket message of about 100 KiB into continuation frames, on which
+ * Prosody closes the stream (1003). `targetSize` (in MB) is 40 KB, which keeps
+ * the base64 well under 64 KiB.
+ */
+export const AVATAR_COMPRESSION_OPTIONS = Object.freeze({
+    maxWidth: 256,
+    maxHeight: 256,
+    quality: 0.75,
+    targetSize: 40 / 1024,
+    maxUncompressedSize: 32, // In KB
+});
+
+/**
  * Downscale and lossily (re)compress an image {@link File} to a {@link Blob}
  * using native browser APIs.
  *
  * Images already smaller than `maxUncompressedSize` (KB), or browsers without
  * `OffscreenCanvas`, are returned untouched.
+ *
+ * With `type: 'image/png'` (transparency) only the dimensions are reduced, since
+ * PNG ignores `quality`. Otherwise the output is JPEG and `quality` is lowered
+ * until the blob fits `targetSize`.
  * @param {File} file
- * @param {import('./types').CompressionOptions} options
+ * @param {import('./types').CompressionOptions} [options]
  * @returns {Promise<Blob>}
  */
-export async function compressImage(
-    file,
-    options = {
-        targetSize: 0.1,
-        quality: 0.75,
-        maxWidth: 256,
-        maxHeight: 256,
-        maxUncompressedSize: 100, // In KB
-    },
-) {
+export async function compressImage(file, options = AVATAR_COMPRESSION_OPTIONS) {
     const small_enough = !options.maxUncompressedSize || file.size <= options.maxUncompressedSize * 1024;
     if (small_enough || typeof OffscreenCanvas === 'undefined') {
         return file;
     }
 
     const bitmap = await createImageBitmap(file);
+    const type = options.type ?? 'image/jpeg';
+    const target_bytes = options.targetSize * 1024 * 1024;
 
     // Only ever scale down, preserving the aspect ratio.
-    const scale = Math.min(1, options.maxWidth / bitmap.width, options.maxHeight / bitmap.height);
-    const canvas = new OffscreenCanvas(Math.round(bitmap.width * scale), Math.round(bitmap.height * scale));
-    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
+    let scale = Math.min(1, options.maxWidth / bitmap.width, options.maxHeight / bitmap.height);
+    const draw = (/** @type {number} */ factor) => {
+        const canvas = new OffscreenCanvas(Math.round(bitmap.width * factor), Math.round(bitmap.height * factor));
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        return canvas;
+    };
 
-    // Re-encode as JPEG, lowering the quality until we're under the target size.
-    const target_bytes = options.targetSize * 1024 * 1024;
-    let quality = options.quality;
-    let blob = await canvas.convertToBlob({ type: 'image/jpeg', quality });
-    while (blob.size > target_bytes && quality > 0.1) {
-        quality -= 0.1;
-        blob = await canvas.convertToBlob({ type: 'image/jpeg', quality });
+    try {
+        let canvas = draw(scale);
+        if (type === 'image/png') {
+            // PNG has no quality setting: shrink the image until it fits.
+            let blob = await canvas.convertToBlob({ type });
+            while (blob.size > target_bytes && scale > 0.1) {
+                scale *= 0.8;
+                canvas = draw(scale);
+                blob = await canvas.convertToBlob({ type });
+            }
+            return blob;
+        }
+
+        // Re-encode as JPEG, lowering the quality until we're under the target size.
+        let quality = options.quality;
+        let blob = await canvas.convertToBlob({ type, quality });
+        while (blob.size > target_bytes && quality > 0.1) {
+            quality -= 0.1;
+            blob = await canvas.convertToBlob({ type, quality });
+        }
+        return blob;
+    } finally {
+        bitmap.close();
     }
-    return blob;
 }

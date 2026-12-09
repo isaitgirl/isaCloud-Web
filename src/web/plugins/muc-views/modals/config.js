@@ -2,7 +2,7 @@ import { api, converse, log } from '@converse/headless';
 import tplMUCConfigForm from './templates/muc-config.js';
 import BaseModal from 'plugins/modal/modal.js';
 import { __ } from 'i18n';
-import { compressImage, isImageWithAlphaChannel } from 'utils/file.js';
+import { AVATAR_COMPRESSION_OPTIONS, compressImage, isImageWithAlphaChannel } from 'utils/file.js';
 
 const { sizzle, u } = converse.env;
 
@@ -63,12 +63,18 @@ export default class MUCConfigModal extends BaseModal {
         const image_file = /** @type {File} */ (form_data.get('avatar_image'));
 
         if (image_file?.size) {
-            const image_data = isImageWithAlphaChannel ? image_file : await compressImage(image_file);
+            // isaCloud: the image must be compressed, or the vCard stanza goes over the
+            // WebSocket frame limit and Prosody closes the connection (1003).
+            const has_alpha = await isImageWithAlphaChannel(image_file);
+            const image_data = await compressImage(image_file, {
+                ...AVATAR_COMPRESSION_OPTIONS,
+                type: has_alpha ? 'image/png' : 'image/jpeg',
+            });
             const reader = new FileReader();
             reader.onloadend = async () => {
                 const vcard_data = /** @type {VCardData} */ ({
                     image: btoa(/** @type {string} */ (reader.result)),
-                    image_type: image_file.type,
+                    image_type: image_data.type || image_file.type,
                 });
                 await api.vcard.set(this.model.get('jid'), vcard_data);
             };
