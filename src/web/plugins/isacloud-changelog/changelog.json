@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "v15-59",
+      "date": "09/12/2026",
+      "items": [
+        {
+          "title": "🖼️ Foto de canal sem derrubar o chat",
+          "text": "colocar uma foto grande no canal (ou no seu perfil) fazia a conexão cair e voltar sem parar. Agora a imagem é ajustada antes de sair e o chat segue firme."
+        },
+        {
+          "title": "✍️ Textão sem bagunça",
+          "text": "mensagens longas agora rolam dentro da caixa de digitação, sem escapar da borda."
+        }
+      ]
+    },
+    {
       "version": "v15-58",
       "date": "08/12/2026",
       "items": [

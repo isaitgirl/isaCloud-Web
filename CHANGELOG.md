@@ -7,6 +7,28 @@ A versão segue o formato `v15-<build>`. O build começa em **0** no primeiro
 commit do fork (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação**. A
 release atual fica registrada em [RELEASE-ISACLOUD.md](RELEASE-ISACLOUD.md).
 
+## v15-59 — 2026-12-09 (`4c82ff83c`)
+
+- `fix(muc)`: o avatar do canal ia sem compressão — o teste era
+  `isImageWithAlphaChannel ? … : compressImage(…)` sem chamar a função, sempre verdadeiro.
+  A foto inteira ia em base64 no vCard da sala; o Chrome parte uma mensagem WebSocket de
+  ~100 KiB em vários frames, e o `mod_websocket` do Prosody fecha com 1003 (“Continuation
+  frames are not supported”). Avatar de canal e de perfil passam por
+  `AVATAR_COMPRESSION_OPTIONS` (256 px, ≤ 40 KB, base64 < 64 KiB); PNG com transparência
+  continua PNG e só é reduzido, e o `image_type` do vCard segue a imagem final.
+- `fix(connection)`: a stanza que derrubou a conexão ficava na fila do XEP-0198 (no
+  `sessionStorage` da aba) e era reenviada a cada retomada — loop que o F5 não resolvia.
+  Cópias com mais de 60 KiB não são guardadas para reenvio: a entrada fica vazia, para os
+  acks continuarem alinhados, e é descartada depois do reconcile na retomada e na falha
+  (também `<failed/>` sem `h`). Filas já salvas são podadas na inicialização
+  (`sm_queue_pruned` com `reason: 'oversized'`), e a poda de cópias sem namespace passou a
+  substituir em vez de remover.
+- `fix(chat)`: rascunho longo rola dentro do compositor, sem passar da borda do formulário.
+- `test`: specs de compressão, avatar de canal e de perfil e da fila do SM (com testes
+  negativos); suíte reduzida **846 + 115** (a falha restante, “will render images from their
+  URLs”, já falha antes desta release), `types:check` e lint. Ponta a ponta no Prosody local:
+  vCard de 150 KB cai uma vez com 1003 e não entra em loop; foto de 1,9 MB vira 27 KB.
+
 ## v15-58 — 2026-12-08 (`9b48d46c2`)
 
 - `feat(isacloud)`: arquivar conversa na lista de Conversas. Ícone à direita da linha (1:1,
