@@ -2,7 +2,7 @@ import { html } from 'lit';
 import { _converse, api, log, Model } from '@converse/headless';
 import { __ } from 'i18n';
 import BaseModal from 'plugins/modal/modal.js';
-import { compressImage } from 'utils/file.js';
+import { AVATAR_COMPRESSION_OPTIONS, compressImage, isImageWithAlphaChannel } from 'utils/file.js';
 import '../password-reset.js';
 import tplLogoutButton from '../templates/logout_button.js';
 import tplProfileModal from '../templates/profile_modal.js';
@@ -143,12 +143,18 @@ export default class ProfileModal extends BaseModal {
         });
 
         if (image_file?.size) {
-            const image_data = await compressImage(image_file);
+            // isaCloud: the image must be compressed, or the vCard stanza goes over the
+            // WebSocket frame limit and Prosody closes the connection (1003).
+            const has_alpha = await isImageWithAlphaChannel(image_file);
+            const image_data = await compressImage(image_file, {
+                ...AVATAR_COMPRESSION_OPTIONS,
+                type: has_alpha ? 'image/png' : 'image/jpeg',
+            });
             const reader = new FileReader();
             reader.onloadend = async () => {
                 Object.assign(data, {
                     image: btoa(/** @type {string} */ (reader.result)),
-                    image_type: image_file.type,
+                    image_type: image_data.type || image_file.type,
                 });
                 if (await this.setVCard(data)) {
                     this._submitting = false;

@@ -176,3 +176,80 @@ describe('Groupchats', () => {
         );
     });
 });
+
+/**
+ * @param {number} size
+ * @param {string} type
+ * @param {boolean} alpha
+ * @returns {Promise<Blob>}
+ */
+async function makeNoiseImage(size, type, alpha) {
+    const canvas = new OffscreenCanvas(size, size);
+    const data = new Uint8ClampedArray(size * size * 4);
+    for (let i = 0; i < data.length; i += 4) {
+        data[i] = Math.random() * 256;
+        data[i + 1] = Math.random() * 256;
+        data[i + 2] = Math.random() * 256;
+        data[i + 3] = alpha ? 128 : 255;
+    }
+    canvas.getContext('2d').putImageData(new ImageData(data, size, size), 0, 0);
+    return canvas.convertToBlob({ type });
+}
+
+/**
+ * Submits a file through the channel configuration avatar picker and returns
+ * the vCard IQ that was sent.
+ * @param {any} _converse
+ * @param {File} image_file
+ */
+async function sendChannelAvatar(_converse, image_file) {
+    const muc_jid = 'lounge@montague.lit';
+    await mock.openAndEnterMUC(_converse, muc_jid, 'romeo');
+    const model = _converse.chatboxviews.get(muc_jid).model;
+    model.features.set('vcard-temp', true);
+
+    const form = document.createElement('form');
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.name = 'avatar_image';
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(image_file);
+    input.files = dataTransfer.files;
+    form.appendChild(input);
+
+    const Modal = customElements.get('converse-muc-config-modal');
+    await Modal.prototype.setAvatar.call({ model }, { target: form });
+
+    const IQ_stanzas = _converse.api.connection.get().IQ_stanzas;
+    return u.waitUntil(() => IQ_stanzas.find((iq) => iq.querySelector('vCard PHOTO BINVAL')));
+}
+
+describe('Groupchat avatar upload', function () {
+    it(
+        'sends a large JPEG avatar compressed, within the WebSocket frame limit',
+        mock.initConverse(converse, ['chatBoxesFetched'], { vcard: { nickname: '' } }, async function (_converse) {
+            const blob = await makeNoiseImage(500, 'image/jpeg', false);
+            const file = new File([blob], 'avatar.jpg', { type: 'image/jpeg' });
+            expect(file.size).toBeGreaterThan(100 * 1024);
+
+            const iq = await sendChannelAvatar(_converse, file);
+            const binval = iq.querySelector('vCard PHOTO BINVAL').textContent;
+            // Chromium fragments WebSocket messages from ~64 KiB; Prosody closes on fragments.
+            expect(binval.length).toBeLessThan(64 * 1024);
+            expect(iq.querySelector('vCard PHOTO TYPE').textContent).toBe('image/jpeg');
+        }),
+    );
+
+    it(
+        'keeps a PNG with transparency as PNG, within the frame limit',
+        mock.initConverse(converse, ['chatBoxesFetched'], { vcard: { nickname: '' } }, async function (_converse) {
+            const blob = await makeNoiseImage(500, 'image/png', true);
+            const file = new File([blob], 'avatar.png', { type: 'image/png' });
+
+            const iq = await sendChannelAvatar(_converse, file);
+            const binval = iq.querySelector('vCard PHOTO BINVAL').textContent;
+            expect(binval.length).toBeLessThan(64 * 1024);
+            expect(iq.querySelector('vCard PHOTO TYPE').textContent).toBe('image/png');
+        }),
+    );
+});

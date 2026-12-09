@@ -4,6 +4,8 @@ export type CompressionOptions = {
     maxWidth: number;
     maxHeight: number;
     maxUncompressedSize: number;
+    /** Output MIME type. Defaults to 'image/jpeg'; 'image/png' keeps transparency. */
+    type?: string;
 };
 
 export type XFormFieldOptions = {
