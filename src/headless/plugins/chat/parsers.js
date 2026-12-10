@@ -121,6 +121,7 @@ export async function parseMessage(stanza) {
             'is_markable': !!sizzle(`markable[xmlns="${Strophe.NS.MARKERS}"]`, stanza).length,
             'is_marker': !!marker,
             'is_unstyled': !!sizzle(`unstyled[xmlns="${Strophe.NS.STYLING}"]`, stanza).length,
+            'marker': marker?.tagName,
             'marker_id': marker && marker.getAttribute('id'),
             'receipt_id': getReceiptId(stanza),
             'received': new Date().toISOString(),

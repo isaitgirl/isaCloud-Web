@@ -502,10 +502,12 @@ class RosterContacts extends Collection {
         } else if (presence_type === 'subscribe') {
             this.handleIncomingSubscription(attrs);
         } else if (presence_type === 'unavailable' && contact) {
-            contact.presence.removeResource(attrs);
+            // isaCloud: the presence may belong to a collection that was
+            // cleared on reconnection, so let the contact repoint it.
+            contact.getPresence()?.removeResource(attrs);
         } else if (contact) {
             // presence_type is undefined, i.e. an "available" presence
-            contact.presence.addResource(attrs);
+            contact.getPresence()?.addResource(attrs);
         }
     }
 }

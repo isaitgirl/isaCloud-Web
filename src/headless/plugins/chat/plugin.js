@@ -44,6 +44,15 @@ converse.plugins.add('converse-chat', {
         api.listen.on('chatBoxesFetched', autoJoinChats);
         api.listen.on('presencesInitialized', registerMessageHandlers);
 
+        // isaCloud: a reconnection without resumption clears the cached
+        // presences, destroying the models the chatboxes were holding.
+        api.listen.on('presencesInitialized', (reconnecting) => {
+            if (!reconnecting || api.connection.get().hasResumed()) return;
+            _converse.state.chatboxes
+                ?.filter((chatbox) => chatbox.get('type') === PRIVATE_CHAT_TYPE)
+                .forEach((chatbox) => chatbox.setPresence(chatbox.get('jid')));
+        });
+
         api.listen.on('connected', () => enableCarbons());
         api.listen.on('reconnected', () => enableCarbons());
 

@@ -418,3 +418,74 @@ describe("A contact's cached presence", function () {
         }),
     );
 });
+
+// isaCloud: a reconnection that doesn't resume the stream clears the cached
+// presences, which destroys the models the contacts were holding. A presence
+// received afterwards then failed to save with a "url" error.
+describe("A contact's presence after a reconnection", function () {
+    it(
+        'stays in the presences collection when the cached ones are cleared',
+        mock.initConverse(converse, [], {}, async (_converse) => {
+            const { api } = _converse;
+            await mock.waitForRoster(_converse, 'current');
+            const contact_jid = mock.cur_names[3].replace(/ /g, '.').toLowerCase() + '@montague.lit';
+            const contact = await api.contacts.get(contact_jid);
+
+            const presences = _converse.state.presences;
+            const cached = contact.presence;
+            expect(cached.collection).toBe(presences);
+
+            // Not resuming means the cached presence can be stale, so it's dropped.
+            vi.spyOn(api.connection.get(), 'hasResumed').mockReturnValue(false);
+            const initialized = new Promise((resolve) => api.listen.once('presencesInitialized', resolve));
+            await api.trigger('reconnected');
+            await initialized;
+
+            // The contact now holds a model that the collection stores again.
+            expect(contact.presence).not.toBe(cached);
+            expect(contact.presence.collection).toBe(presences);
+            expect(presences.get(contact_jid)).toBe(contact.presence);
+
+            const stanza = stx`
+                <presence xmlns="jabber:client" to="romeo@montague.lit/orchard" from="${contact_jid}/phone">
+                    <show>dnd</show>
+                    <priority>5</priority>
+                </presence>`;
+            api.connection.get()._dataRecv(mock.createRequest(_converse, stanza));
+
+            await u.waitUntil(() => contact.getStatus() === 'dnd');
+            expect(contact.presence.resources.length).toBe(1);
+            expect(contact.presence.resources.get('phone').get('show')).toBe('dnd');
+        }),
+    );
+
+    it(
+        'is repointed at the collection when a cleared model receives a presence',
+        mock.initConverse(converse, [], {}, async (_converse) => {
+            const { api } = _converse;
+            await mock.waitForRoster(_converse, 'current');
+            const contact_jid = mock.cur_names[4].replace(/ /g, '.').toLowerCase() + '@montague.lit';
+            const contact = await api.contacts.get(contact_jid);
+            const presences = _converse.state.presences;
+
+            // Clearing without the reattach that a reconnection does.
+            await presences.clearStore();
+            expect(contact.presence.collection).toBeUndefined();
+
+            // The contact repoints its presence at the collection, which has
+            // to finish hydrating its resources before it can take new ones.
+            contact.getPresence();
+            await contact.presence.resources.hydrated;
+
+            const stanza = stx`
+                <presence xmlns="jabber:client" to="romeo@montague.lit/orchard" from="${contact_jid}/phone">
+                    <show>away</show>
+                </presence>`;
+            api.connection.get()._dataRecv(mock.createRequest(_converse, stanza));
+
+            await u.waitUntil(() => contact.getStatus() === 'away');
+            expect(contact.presence.collection).toBe(presences);
+            expect(presences.get(contact_jid)).toBe(contact.presence);
+        }),
+    );
+});

@@ -73,12 +73,15 @@ class ChatBox extends ModelWithVCard(ModelWithMessages(ModelWithContact(ColorAwa
     async setPresence(jid) {
         await api.waitUntil('presencesInitialized');
         const { presences } = _converse.state;
-        this.presence = presences.get(jid) || presences.create({ jid });
-        this.presence.on(
-            'change:show',
-            /** @param {import('../roster/presence').default} item */
-            (item) => this.onPresenceChanged(item),
-        );
+        // isaCloud: wait for the cached presences, as the roster contacts do.
+        await presences.initialized;
+        const presence = presences.get(jid) || presences.create({ jid });
+        // isaCloud: a reconnection without resumption clears the cached
+        // presences, destroying the model this chatbox held.
+        if (presence === this.presence) return;
+        if (this.presence) this.stopListening(this.presence);
+        this.presence = presence;
+        this.listenTo(this.presence, 'change:show', this.onPresenceChanged);
     }
 
     /**
@@ -231,7 +234,7 @@ class ChatBox extends ModelWithVCard(ModelWithMessages(ModelWithContact(ColorAwa
             const message = this.messages.findWhere({ 'msgid': attrs.marker_id });
             const field_name = `marker_${attrs.marker}`;
             if (message && !message.get(field_name)) {
-                message.save({ field_name: new Date().toISOString() });
+                message.save({ [field_name]: new Date().toISOString() });
             }
             return true;
         }
