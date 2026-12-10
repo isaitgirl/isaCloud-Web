@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "v15-61",
+      "date": "10/12/2026",
+      "items": [
+        {
+          "title": "🔔 Não lidas que não somem",
+          "text": "mensagens que chegaram enquanto o chat estava fora agora contam como não lidas quando o histórico volta, e a leitura feita em outro aparelho é respeitada — o contador da lista e do título não fica mais parado de um dia para o outro."
+        }
+      ]
+    },
+    {
       "version": "v15-60",
       "date": "09/12/2026",
       "items": [

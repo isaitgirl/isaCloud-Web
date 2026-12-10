@@ -7,6 +7,29 @@ A versão segue o formato `v15-<build>`. O build começa em **0** no primeiro
 commit do fork (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação**. A
 release atual fica registrada em [RELEASE-ISACLOUD.md](RELEASE-ISACLOUD.md).
 
+## v15-61 — 2026-12-10 (`6dbac1964`)
+
+- `feat(isacloud)`: não-lidas a partir do MAM. Cada conversa guarda um watermark de leitura
+  (`last_displayed_id`/`last_displayed_at`); as mensagens arquivadas mais novas que ele
+  contam como não-lidas, inclusive as que chegaram enquanto o web estava fora e voltaram
+  pelo histórico. A primeira execução adota a conversa em vez de contar todo o histórico, e
+  a contagem é recalculada (idempotente), separando 1:1 de grupo/canal (geral x menção).
+  Plugin headless `converse-mam-unread` (`mam_unread`, desligado por padrão).
+- `feat(isacloud)`: XEP-0490 (Message Displayed Synchronization). O plugin `converse-mds`
+  busca o nó PEP `urn:xmpp:mds:displayed:0` no bind/reconexão, publica o último `stanza-id`
+  exibido e aplica as notificações dos outros recursos da conta; leitura em outro
+  dispositivo avança o watermark e não conta no web. O handler PEP é re-registrado depois
+  de uma reconexão. `mds_enabled` ligado na página do isaCloud.
+- `fix(chat)`: reconexão sem resume reatribui as presenças dos contatos e dos chatboxes
+  depois do `clearPresences` — os modelos destruídos faziam o próximo presence salvar sem
+  storage e lançar `A "url" property or function must be specified`.
+- `fix(chat)`: marcador `displayed` de outro recurso passa a ser gravado em
+  `marker_displayed` (chave computada) e o parser preenche `attrs.marker` no chat e no
+  OMEMO:2.
+- `test`: specs novos de MDS (10), watermark (9), presença na reconexão e marcador;
+  relevantes 90 headless + 73 main. Suíte reduzida **846/847** (a falha é a externa/flaky
+  já conhecida, avatar/Imgur), headless **115/115**, `types:check`, lint e format.
+
 ## v15-60 — 2026-12-09 (`2ee5ac7fe`)
 
 - `fix(emoji)`: `is_only_emojis` passa a ser calculado sobre o texto visível — remove o
