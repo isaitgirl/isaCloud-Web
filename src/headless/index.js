@@ -34,6 +34,12 @@ export { Device, Devices, DeviceList, DeviceLists } from './plugins/omemo/index.
 // XEP-0313 Message Archive Management
 export { MAMPlaceholderMessage } from './plugins/mam/index.js';
 
+// XEP-0490 Message Displayed Synchronization
+import './plugins/mds/index.js';
+
+// Unread counters for archived messages (MAM), reconciled with the watermark
+import './plugins/mam-unread/index.js';
+
 // XEP-0045 Multi-user chat
 export { MUCMessage, MUCMessages, MUC, MUCOccupant, MUCOccupants } from './plugins/muc/index.js';
 

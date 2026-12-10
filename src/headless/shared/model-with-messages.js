@@ -1451,8 +1451,17 @@ export default function ModelWithMessages(BaseModel) {
         clearUnreadMsgCounter() {
             if (this.get('num_unread') > 0) {
                 this.sendMarkerForMessage(this.messages.last());
-                u.safeSave(this, { num_unread: 0 });
             }
+            if (this.get('num_unread') !== 0 || this.get('first_unread_id') !== undefined) {
+                u.safeSave(this, { 'num_unread': 0, 'first_unread_id': undefined });
+            }
+            /**
+             * Triggered when a conversation is displayed, so that its reading
+             * watermark can be advanced and published via XEP-0490.
+             * @event _converse#chatDisplayed
+             * @type {ModelWithMessages}
+             */
+            api.trigger('chatDisplayed', this);
         }
 
         /**
