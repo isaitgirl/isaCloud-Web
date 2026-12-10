@@ -159,6 +159,21 @@ async function clearPresences() {
 }
 
 /**
+ * Points the roster contacts back at the presences collection after it was
+ * cleared.
+ *
+ * isaCloud: clearing destroys the presence models the contacts hold, leaving
+ * them without a collection or storage, so the next presence update fails with
+ * a "url" error. Give each contact a model that belongs to the collection.
+ * @returns {Promise<void>}
+ */
+async function reattachPresences() {
+    const { presences, roster } = _converse.state;
+    if (!presences || !roster) return;
+    await Promise.all(roster.map((contact) => contact.setPresence()));
+}
+
+/**
  * Roster specific event handler for the clearSession event
  */
 export async function onClearSession() {
@@ -208,7 +223,11 @@ export async function onStatusInitialized(reconnecting) {
         // When reconnecting and not resuming a previous session,
         // we clear all cached presence data, since it might be stale
         // and we'll receive new presence updates
-        if (!api.connection.get().hasResumed()) await clearPresences();
+        if (!api.connection.get().hasResumed()) {
+            await clearPresences();
+            // isaCloud: the contacts held the models that clearing destroyed.
+            await reattachPresences();
+        }
     } else {
         const presences = new _converse.exports.Presences();
         Object.assign(_converse.state, { presences });

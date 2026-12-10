@@ -145,6 +145,15 @@ export async function handleMAMResult(model, result, query, options, should_page
     await api.trigger('MAMResult', data, { 'synchronous': true });
 
     messages.forEach((m) => model.queueMessage(m));
+    model.msg_chain?.then(() => {
+        /**
+         * Triggered once the messages of a MAM result have been processed and
+         * held. The unread counters can then be reconciled with the watermark.
+         * @event _converse#mamMessagesProcessed
+         * @type {ChatBox|MUC}
+         */
+        api.trigger('mamMessagesProcessed', model);
+    });
     if (result.error) {
         const event_id = (result.error.retry_event_id = u.getUniqueId());
         api.listen.once(event_id, () => fetchArchivedMessages(model, options, should_page));

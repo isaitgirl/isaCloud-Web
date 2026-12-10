@@ -148,6 +148,8 @@ export const CORE_PLUGINS = [
     'converse-headlines',
     'converse-jingle',
     'converse-mam',
+    'converse-mam-unread',
+    'converse-mds',
     'converse-microblog',
     'converse-muc',
     'converse-ping',

@@ -3340,9 +3340,11 @@ class MUC extends ModelWithVCard(ModelWithMessages(ColorAwareModel(ChatBoxBase))
         }
         safeSave(this, {
             'has_activity': false,
+            'first_unread_id': undefined,
             'num_unread': 0,
             'num_unread_general': 0,
         });
+        api.trigger('chatDisplayed', this);
     }
 }
 

@@ -41,17 +41,6 @@ class RosterContact extends ModelWithVCard(ColorAwareModel(Model)) {
         });
         await this.setPresence();
         /**
-         * When a contact's presence status has changed.
-         * The presence status is either `online`, `offline`, `dnd`, `away` or `xa`.
-         * @event _converse#contactPresenceChanged
-         * @type {RosterContact}
-         * @example _converse.api.listen.on('contactPresenceChanged', contact => { ... });
-         */
-        this.listenTo(this.presence, 'change:show', () => api.trigger('contactPresenceChanged', this));
-        this.listenTo(this.presence, 'change:show', () => this.trigger('presence:change'));
-        this.listenTo(this.presence, 'change:presence', () => api.trigger('contactPresenceChanged', this));
-        this.listenTo(this.presence, 'change:presence', () => this.trigger('presence:change'));
-        /**
          * Synchronous event which provides a hook for further initializing a RosterContact
          * @event _converse#rosterContactInitialized
          * @param {RosterContact} contact
@@ -59,14 +48,59 @@ class RosterContact extends ModelWithVCard(ColorAwareModel(Model)) {
         await api.trigger('rosterContactInitialized', this, { synchronous: true });
     }
 
+    /**
+     * Sets the contact's presence to the one in the current presences
+     * collection, creating it if needed, and listens to its changes.
+     *
+     * Called again after a reconnection clears the cached presences, which
+     * destroys the models the contacts held.
+     * @returns {Promise<void>}
+     */
     async setPresence() {
-        const jid = this.get('jid');
         await api.waitUntil('presencesInitialized');
         const { presences } = _converse.state;
         // isaCloud: a presence created while the cached ones are still being
         // fetched is dropped from the collection when the fetch ends.
         await presences.initialized;
-        this.presence = presences.get(jid) || presences.create({ jid });
+        this.getPresence();
+    }
+
+    /**
+     * The contact's presence, taken from the current presences collection.
+     *
+     * isaCloud: a reconnection without resumption clears the cached presences,
+     * which destroys the models the contacts hold. Such a model has no
+     * collection or storage, so saving it fails with a "url" error. Repoint
+     * the contact at the collection's model, or a new one, and listen to it.
+     * @returns {import('./presence').default|undefined}
+     */
+    getPresence() {
+        const { presences } = _converse.state;
+        if (!presences) return this.presence;
+        if (this.presence?.collection !== presences) {
+            this.#setPresenceModel(presences.get(this.get('jid')) || presences.create({ jid: this.get('jid') }));
+        }
+        return this.presence;
+    }
+
+    /**
+     * @param {import('./presence').default} presence
+     */
+    #setPresenceModel(presence) {
+        if (presence === this.presence) return;
+        if (this.presence) this.stopListening(this.presence);
+        this.presence = presence;
+        /**
+         * When a contact's presence status has changed.
+         * The presence status is either `online`, `offline`, `dnd`, `away` or `xa`.
+         * @event _converse#contactPresenceChanged
+         * @type {RosterContact}
+         * @example _converse.api.listen.on('contactPresenceChanged', contact => { ... });
+         */
+        this.listenTo(presence, 'change:show', () => api.trigger('contactPresenceChanged', this));
+        this.listenTo(presence, 'change:show', () => this.trigger('presence:change'));
+        this.listenTo(presence, 'change:presence', () => api.trigger('contactPresenceChanged', this));
+        this.listenTo(presence, 'change:presence', () => this.trigger('presence:change'));
     }
 
     getStatus() {
