@@ -79,6 +79,7 @@ describe('Unarchiving a conversation from the contacts view', function () {
             expect(button.textContent.trim()).toBe('Unarchive');
             expect(button.querySelector('converse-icon.fa-box-archive')).not.toBeNull();
 
+            vi.spyOn(_converse.api, 'confirm').mockResolvedValue(true);
             button.click();
             await u.waitUntil(() => !roster.querySelector('.unarchive-conversation'));
 
@@ -111,6 +112,7 @@ describe('Unarchiving a conversation from the contacts view', function () {
                 'Mercutio',
             );
 
+            vi.spyOn(_converse.api, 'confirm').mockResolvedValue(true);
             button.click();
             await u.waitUntil(() => !roster.querySelector('.unarchive-conversation'));
             expect(chatbox.get('archived')).toBe(false);
@@ -131,6 +133,7 @@ describe('Unarchiving a conversation from the contacts view', function () {
             const button = await u.waitUntil(() => roster.querySelector('.unarchive-conversation'));
             expect(button.closest('.list-item').classList.contains('requesting-xmpp-contact')).toBe(true);
 
+            vi.spyOn(_converse.api, 'confirm').mockResolvedValue(true);
             button.click();
             await u.waitUntil(() => !roster.querySelector('.unarchive-conversation'));
             expect(chatbox.get('archived')).toBe(false);
@@ -152,22 +155,20 @@ describe('Unarchiving a conversation from the contacts view', function () {
             const archive_btn = await u.waitUntil(() =>
                 list.querySelector(`.recent-item[data-jid="${jid}"] .recent-item__archive`),
             );
+            vi.spyOn(_converse.api, 'confirm').mockResolvedValue(true);
             archive_btn.click();
             await u.waitUntil(() => !rowJIDs(currentList(_converse)).includes(jid));
             expect(chatbox.get('archived')).toBe(true);
 
             // The contacts view is where an archived conversation is brought back.
+            // The "Archived" label is gone: the archived filter in the recent
+            // list is the way back now.
             currentList(_converse).querySelector('.recent-list__contacts-btn').click();
             const roster = await u.waitUntil(() => currentList(_converse).querySelector('converse-roster'));
-            const archived_label = await u.waitUntil(() =>
-                roster.querySelector(`.open-chat[data-jid="${jid}"] .archived-label`),
-            );
-            expect(archived_label.textContent.trim()).toBe('Archived');
-            expect(archived_label.querySelector('converse-icon.fa-box-archive')).not.toBeNull();
+            expect(roster.querySelector(`.open-chat[data-jid="${jid}"] .archived-label`)).toBeNull();
             const unarchive_btn = await u.waitUntil(() => roster.querySelector('.unarchive-conversation'));
             unarchive_btn.click();
-            expect(chatbox.get('archived')).toBe(false);
-            await u.waitUntil(() => !roster.querySelector('.archived-label'));
+            await u.waitUntil(() => chatbox.get('archived') === false);
 
             currentList(_converse).querySelector('.recent-list__back').click();
             await u.waitUntil(() => rowJIDs(currentList(_converse)).includes(jid));

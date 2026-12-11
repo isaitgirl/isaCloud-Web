@@ -56,6 +56,7 @@ export default (o) => {
     // A modifier for the list of saved contacts, so that a theme can drop its
     // header when it is the only group (`roster_groups` off).
     const is_current = o.name === _converse.labels.HEADER_CURRENT_CONTACTS;
+    const is_pending = o.name === _converse.labels.HEADER_PENDING_CONTACTS;
     return html`<div class="roster-group ${is_current ? 'roster-group--current' : ''}" data-group="${o.name}">
         <a
             href="#"
@@ -79,6 +80,13 @@ export default (o) => {
                     : ``
             }
         </a>
+        ${
+            is_pending
+                ? html`<p class="roster-group__hint">
+                      ${__("You sent these contacts a request. They haven't added you back yet.")}
+                  </p>`
+                : ''
+        }
         <ul
             class="items-list roster-group-contacts ${collapsed.includes(o.name) ? 'collapsed' : ''}"
             data-group="${o.name}"

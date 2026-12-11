@@ -560,7 +560,7 @@ describe('The Contacts Roster', function () {
                 );
                 expect(contacts.length).toBe(1);
                 expect(contacts[0].querySelector('.contact-name').textContent).toBe('Mercutio');
-                expect(contacts[0].querySelector('.msgs-indicator').textContent).toBe('5');
+                expect(contacts[0].querySelector('.unread-badge').textContent).toBe('5');
 
                 contact.save({ 'num_unread': 0 });
                 await u.waitUntil(() => sizzle('.roster-group a.group-toggle', rosterview).length === 7);
@@ -838,6 +838,12 @@ describe('The Contacts Roster', function () {
                             .filter(u.isVisible)
                             .map((el) => el.getAttribute('data-group')),
                     ).toEqual(['Ungrouped', 'Pending contacts']);
+
+                    // The pending group explains why those contacts are there.
+                    const pending_group = rosterview.querySelector('.roster-group[data-group="Pending contacts"]');
+                    expect(pending_group.querySelector('.roster-group__hint').textContent.trim()).toBe(
+                        "You sent these contacts a request. They haven't added you back yet.",
+                    );
                 },
             ),
         );

@@ -68,6 +68,7 @@ describe('Unarchiving a groupchat from the contacts view', function () {
             const leave = list.querySelector(`.close-room[data-room-jid="${ROOM}"]`);
             expect(button.compareDocumentPosition(leave) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
+            vi.spyOn(_converse.api, 'confirm').mockResolvedValue(true);
             button.click();
             await u.waitUntil(() => !list.querySelector('.unarchive-room'));
 
@@ -89,23 +90,19 @@ describe('Unarchiving a groupchat from the contacts view', function () {
             const archive_btn = await u.waitUntil(() =>
                 list.querySelector(`.recent-item[data-jid="${ROOM}"] .recent-item__archive`),
             );
+            vi.spyOn(_converse.api, 'confirm').mockResolvedValue(true);
             archive_btn.click();
             await u.waitUntil(() => !rowJIDs(currentList(_converse)).includes(ROOM));
             expect(room.get('archived')).toBe(true);
 
             currentList(_converse).querySelector('.recent-list__contacts-btn').click();
             const rooms_list = await u.waitUntil(() => currentList(_converse).querySelector('converse-rooms-list'));
-            const archived_label = await u.waitUntil(() =>
-                rooms_list.querySelector(`.available-chatroom[data-room-jid="${ROOM}"] .archived-label`),
-            );
-            expect(archived_label.textContent.trim()).toBe('Archived');
-            expect(archived_label.querySelector('converse-icon.fa-box-archive')).not.toBeNull();
+            expect(rooms_list.querySelector(`.available-chatroom[data-room-jid="${ROOM}"] .archived-label`)).toBeNull();
             const unarchive_btn = await u.waitUntil(() =>
                 rooms_list.querySelector(`.unarchive-room[data-room-jid="${ROOM}"]`),
             );
             unarchive_btn.click();
-            expect(room.get('archived')).toBe(false);
-            await u.waitUntil(() => !rooms_list.querySelector('.archived-label'));
+            await u.waitUntil(() => room.get('archived') === false);
 
             currentList(_converse).querySelector('.recent-list__back').click();
             await u.waitUntil(() => rowJIDs(currentList(_converse)).includes(ROOM));

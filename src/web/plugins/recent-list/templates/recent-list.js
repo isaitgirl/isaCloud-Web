@@ -4,6 +4,7 @@
 import { html } from 'lit';
 import { __ } from 'i18n';
 import { hasChangelogItem, tplChangelogRow } from 'plugins/isacloud-changelog/row.js';
+import tplBoxArchiveIcon from 'shared/components/templates/box-archive-icon.js';
 import '../styles/recent-list.scss';
 import { tplContactResults, tplMessageResults, tplSearch } from '../search/templates.js';
 import tplRecentRow from './row.js';
@@ -78,13 +79,26 @@ function tplFilters(el) {
                     ${label}
                 </button>`,
         )}
+        <button
+            type="button"
+            class="recent-list__chip recent-list__chip--icon ${active === 'archived' ? 'active' : ''}"
+            aria-pressed="${active === 'archived' ? 'true' : 'false'}"
+            title="${__('Archived')}"
+            aria-label="${__('Archived')}"
+            @click=${() => el.setFilter('archived')}
+        >
+            ${tplBoxArchiveIcon(13)}
+        </button>
     </div>`;
 }
 
 /** @param {RecentList} el */
 function tplEmpty(el) {
+    const archived = el.model.get('filter') === 'archived';
     return html`<div class="recent-list__empty">
-        <p class="recent-list__empty-text">${__('No conversations yet')}</p>
+        <p class="recent-list__empty-text">
+            ${archived ? __('No archived conversations') : __('No conversations yet')}
+        </p>
         <button type="button" class="btn btn-primary btn-sm" @click=${() => el.showContacts()}>
             ${__('Contacts')}
         </button>

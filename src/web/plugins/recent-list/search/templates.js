@@ -3,6 +3,7 @@
  */
 import { html } from 'lit';
 import { getConversationKind, getPreviewPrefix } from '../utils.js';
+import { getRoomKind } from 'shared/chat/kind.js';
 import { t } from './i18n.js';
 import { MIN_MESSAGE_LENGTH, getWords, highlightSegments, previewSegments } from './utils.js';
 import './styles/search.scss';
@@ -168,6 +169,9 @@ export function tplContactResults(el) {
                                       .model=${avatar_model}
                                       class="avatar"
                                       name=${result.name}
+                                      placeholder=${
+                                          result.view === 'room' && getRoomKind(avatar_model) === 'channel' ? '#' : ''
+                                      }
                                       nonce=${avatar_model.vcard?.get('vcard_updated')}
                                       height="44"
                                       width="44"

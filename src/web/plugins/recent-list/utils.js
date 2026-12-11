@@ -5,6 +5,10 @@
 import { _converse, api, constants, converse, u } from '@converse/headless';
 import { __ } from 'i18n';
 import { isArchived } from 'shared/chat/archive.js';
+import { getRoomKind } from 'shared/chat/kind.js';
+import { isUnread } from 'shared/chat/unread.js';
+
+export { formatUnreadCount, getUnreadCount, isNotifyingUnread, isUnread } from 'shared/chat/unread.js';
 
 const { dayjs } = converse.env;
 const { CHATROOMS_TYPE, PRIVATE_CHAT_TYPE } = constants;
@@ -118,11 +122,7 @@ export function isNotesToSelf(model) {
  * @returns {ConversationKind}
  */
 export function getConversationKind(model) {
-    if (model.get('type') !== CHATROOMS_TYPE) return 'chat';
-    // The rule of the isaCloud iOS app (Monal) and of
-    // https://docs.modernxmpp.org/client/groupchat/: a group is members-only
-    // and non-anonymous; every other room is a channel.
-    return /** @type {import('@converse/headless').MUC} */ (model).isGroup?.() ? 'group' : 'channel';
+    return getRoomKind(model);
 }
 
 /**
@@ -289,35 +289,14 @@ export function getPreview(model) {
 
 /**
  * @param {Model} model
- * @returns {boolean}
- */
-export function isUnread(model) {
-    if (getConversationKind(model) === 'chat') return (model.get('num_unread') || 0) > 0;
-    return !!(model.get('num_unread_general') || model.get('num_unread') || model.get('has_activity'));
-}
-
-/**
- * @param {Model} model
- * @returns {number}
- */
-export function getUnreadCount(model) {
-    if (getConversationKind(model) === 'chat') return model.get('num_unread') || 0;
-    return Math.max(model.get('num_unread_general') || 0, model.get('num_unread') || 0);
-}
-
-/** @param {number} count */
-export function formatUnreadCount(count) {
-    return count < 100 ? String(count) : '99+';
-}
-
-/**
- * @param {Model} model
  * @param {string} filter
  */
 export function matchesFilter(model, filter) {
     switch (filter) {
         case 'unread':
             return isUnread(model);
+        case 'archived':
+            return isArchived(model);
         case 'contacts':
             return getConversationKind(model) === 'chat';
         case 'groups':

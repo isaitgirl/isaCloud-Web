@@ -266,15 +266,6 @@
             white-space: nowrap;
         }
 
-        .recent-item__link {
-            // Leave the bottom-right corner free for the archive button.
-            padding-right: 32px;
-        }
-
-        .recent-item__meta {
-            align-self: flex-start;
-        }
-
         .recent-item__time {
             white-space: nowrap;
         }
@@ -286,47 +277,6 @@
             height: 44px;
             border-radius: 10px;
             object-fit: contain;
-        }
-
-        .recent-item__archive {
-            position: absolute;
-            right: 8px;
-            bottom: 6px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 26px;
-            height: 26px;
-            padding: 0;
-            border: 0;
-            border-radius: 6px;
-            background: transparent;
-            color: var(--subdued-color, #6c757d);
-            cursor: pointer;
-
-            converse-icon,
-            converse-icon svg,
-            svg {
-                color: inherit;
-                fill: var(--subdued-color, #6c757d);
-            }
-
-            &:hover,
-            &:focus-visible {
-                color: var(--pink, #ff006f);
-
-                converse-icon,
-                converse-icon svg,
-                svg {
-                    color: var(--pink, #ff006f);
-                    fill: var(--pink, #ff006f);
-                }
-            }
-
-            &:focus-visible {
-                outline: 2px solid var(--pink, #ff006f);
-                outline-offset: 2px;
-            }
         }
     }
 

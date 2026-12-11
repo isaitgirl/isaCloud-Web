@@ -120,8 +120,9 @@ $blue: #1780ad;
             white-space: nowrap;
             cursor: pointer;
 
-            // "All" / "Clear filters": an icon only.
-            &--all {
+            // "All" / "Clear filters" and the archived chip: an icon only.
+            &--all,
+            &--icon {
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
@@ -130,9 +131,11 @@ $blue: #1780ad;
                 // Converse colours icons itself; here the icon follows the
                 // chip: white when active, the text colour otherwise.
                 converse-icon,
-                converse-icon svg {
+                converse-icon svg,
+                > svg {
                     display: inline-flex;
                     color: inherit;
+                    fill: currentColor;
                 }
             }
 
@@ -146,7 +149,16 @@ $blue: #1780ad;
         &__body {
             flex: 1 1 auto;
             min-height: 0;
-            overflow-y: auto;
+            // The scrollbar's width must not depend on how many rows the active
+            // filter leaves: a short list (Archived) used to lose the scrollbar
+            // and widen the content, which moved the right-hand column.
+            // `stable` reserves the gutter without painting a track; `scroll`
+            // covers browsers without `scrollbar-gutter` (Safari < 18.2).
+            overflow-y: scroll;
+            @supports (scrollbar-gutter: stable) {
+                overflow-y: auto;
+                scrollbar-gutter: stable;
+            }
             padding: 0 4px 12px;
 
             &--contacts {
@@ -176,25 +188,52 @@ $blue: #1780ad;
     }
 
     .recent-item {
-        position: relative;
-        margin-bottom: 2px;
+        // A grid: the link gets the flexible first column and the right-hand
+        // column is sized by its content (time, archive, badge). The grid
+        // anchors the column's right edge to the row and avoids the flex
+        // min-content negotiation.
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: stretch;
+        margin-block-end: 2px;
         border-radius: 10px;
+        // The type stripe is a background, so the row's radius clips it without
+        // `overflow: hidden`. That clip makes Safari's scrolling list mispaint
+        // the right-hand column. Every row gets a stripe, so grey is the normal
+        // state (1:1) and the colour is the type (blue group, pink channel).
+        background-image: linear-gradient(var(--isa-kind-chat, #948e9b), var(--isa-kind-chat, #948e9b));
+        background-position: left top;
+        background-size: 5px 100%;
+        background-repeat: no-repeat;
 
         &:hover,
         &:focus-within {
-            background: var(--isa-inset-bg, rgba(0, 0, 0, 0.04));
+            background-color: var(--isa-inset-bg, rgba(0, 0, 0, 0.04));
         }
 
         &.open {
-            background: rgba(255, 0, 111, 0.08);
+            background-color: rgba(255, 0, 111, 0.08);
+        }
+
+        &--group {
+            background-image: linear-gradient(var(--blue, #{$blue}), var(--blue, #{$blue}));
+        }
+
+        &--channel {
+            background-image: linear-gradient(var(--pink, #{$pink}), var(--pink, #{$pink}));
         }
 
         &__link {
             display: flex;
+            // The grid's first column is minmax(0, 1fr); the link must not
+            // force its min-content width on top of that.
+            min-width: 0;
             align-items: center;
             gap: 12px;
-            min-height: 64px;
-            padding: 8px 6px;
+            min-height: 80px;
+            // The 5px stripe sits at the leading edge; the 13px keep the
+            // avatar 8px clear of it, as in the Android app.
+            padding: 8px 6px 8px 13px;
             color: inherit;
             text-decoration: none;
 
@@ -202,10 +241,17 @@ $blue: #1780ad;
                 color: inherit;
                 text-decoration: none;
             }
+
+            // A ring inside the row: it reads as part of the card instead of
+            // spilling past its rounded corners.
+            &:focus-visible {
+                border-radius: 10px;
+                outline: 2px solid var(--focus-color, #{$pink});
+                outline-offset: -2px;
+            }
         }
 
         &__avatar {
-            position: relative;
             flex: 0 0 44px;
             width: 44px;
             height: 44px;
@@ -252,19 +298,26 @@ $blue: #1780ad;
             font-weight: 600;
         }
 
-        // The right-hand column: the activity time plus, on pinned rows, the
-        // pin indicator. Every row reserves room on the right for the archive
-        // button, which is positioned over the row's right edge, so neither
-        // the time nor the pin ends up underneath it.
+        // The right-hand column: the activity time at the top, the permanent
+        // archive button under it and, on unread rows, the counter at the
+        // bottom, as on iOS and Android. The column sits beside the link, so
+        // the archive button is not nested inside the row's anchor.
         &__meta {
             display: flex;
-            flex: 0 0 auto;
             flex-direction: column;
-            align-self: flex-start;
             align-items: flex-end;
             gap: 2px;
-            margin-top: 2px;
-            padding-right: 44px;
+            // Clearance for the overlay scrollbar, which paints over the
+            // content (the classic scrollbar's gutter is reserved on the body).
+            // A fixed inset; it is not a compensation for the list width.
+            padding: 6px 16px 6px 0;
+        }
+
+        // The time and, on pinned rows, the pin, on one line.
+        &__meta-top {
+            display: flex;
+            align-items: center;
+            gap: 4px;
         }
 
         &__pin {
@@ -288,126 +341,80 @@ $blue: #1780ad;
             color: $pink;
         }
 
-        &__unread {
-            position: absolute;
-            top: -4px;
-            right: -4px;
-            min-width: 20px;
-            height: 20px;
-            padding: 0 6px;
-            border: 2px solid var(--isa-card-bg, var(--background-color, #fff));
-            border-radius: 10px;
-            background: $pink;
-            color: #fff;
-            font-size: 11px;
-            font-weight: 700;
-            line-height: 16px;
-            text-align: center;
-        }
-
-        &__dot {
-            position: absolute;
-            top: -2px;
-            right: -2px;
-            width: 12px;
-            height: 12px;
-            border: 2px solid var(--isa-card-bg, var(--background-color, #fff));
-            border-radius: 50%;
-            background: $pink;
-        }
-
-        &__kind {
-            position: absolute;
-            top: -4px;
-            left: -4px;
+        // Archive button. It is a permanent item of the right-hand column,
+        // below the time, so the row no longer reveals it on hover. It is a
+        // sibling of the row link (not nested in the anchor), and the handler
+        // asks for confirmation before archiving. The changelog row keeps its
+        // own placement, in the bottom-right corner, from its stylesheet.
+        &__archive {
             display: inline-flex;
+            flex: 0 0 auto;
             align-items: center;
             justify-content: center;
-            width: 20px;
-            height: 20px;
-            border: 2px solid var(--isa-card-bg, var(--background-color, #fff));
-            border-radius: 50%;
-            color: #fff;
-            font-size: 11px;
-            font-weight: 700;
-            line-height: 1;
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            // A light, quiet icon, so it does not read as the solid box that
+            // marks an archived conversation. It turns pink on hover. A solid
+            // colour, with no opacity transition: Safari's compositing made the
+            // icon jump when it was hovered after a re-render.
+            color: var(--isa-archive-icon, #b9c0c6);
+            cursor: pointer;
+            // Revealed while the row is hovered or focused (see below); on
+            // touch screens it stays visible.
+            opacity: 0;
+            pointer-events: none;
 
-            converse-icon svg {
-                fill: #fff;
+            converse-icon,
+            converse-icon svg,
+            svg {
+                color: inherit;
+                fill: currentColor;
             }
 
-            &--group {
-                background: $blue;
-            }
-
-            &--channel {
-                background: $pink;
-            }
-        }
-
-        // Archive button. It is a sibling of the row link, so a click never
-        // opens the conversation. It sits on the right edge of the row, where
-        // the row menu used to be, vertically centred. It is shown on
-        // hover/focus on the desktop; on touch screens there is no hover, so it
-        // stays visible. The changelog row keeps its own placement, in the
-        // bottom-right corner, from its plugin's stylesheet.
-        &:not(.recent-item--changelog) {
-            .recent-item__archive {
-                position: absolute;
-                top: 50%;
-                right: 8px;
-                transform: translateY(-50%);
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                width: 32px;
-                height: 32px;
-                padding: 0;
-                border: 0;
-                border-radius: 8px;
-                background: transparent;
-                color: var(--subdued-color, #6c757d);
-                cursor: pointer;
-                opacity: 0;
-                transition: opacity 0.15s ease;
+            &:hover,
+            &:focus-visible {
+                color: $pink;
 
                 converse-icon,
                 converse-icon svg,
                 svg {
-                    color: inherit;
+                    color: $pink;
                     fill: currentColor;
                 }
+            }
 
-                &:hover,
-                &:focus-visible {
-                    color: $pink;
-
-                    converse-icon,
-                    converse-icon svg,
-                    svg {
-                        color: $pink;
-                        fill: currentColor;
-                    }
-                }
-
-                &:focus-visible {
-                    outline: 2px solid $pink;
-                    outline-offset: 2px;
-                }
+            &:focus-visible {
+                outline: 2px solid $pink;
+                outline-offset: 2px;
             }
         }
 
+        // The archive button appears only while the row is hovered or focused,
+        // so it does not compete with the time and the unread badge.
         &:hover,
         &:focus-within {
             .recent-item__archive {
                 opacity: 1;
+                pointer-events: auto;
             }
         }
 
         @media (hover: none) {
-            &:not(.recent-item--changelog) .recent-item__archive {
+            .recent-item__archive {
                 opacity: 1;
+                pointer-events: auto;
             }
+        }
+
+        // An archived row (only shown in the Archived filter) keeps the box
+        // visible: it is the way back, not a secondary action behind a hover.
+        &--archived .recent-item__archive {
+            opacity: 1;
+            pointer-events: auto;
         }
     }
 
@@ -437,6 +444,28 @@ $blue: #1780ad;
         .rooms-kind-heading--channels .dropdown-toggle svg {
             fill: var(--pink, #{$pink});
         }
+        // The rows take the colour of their section too: a group row's
+        // hamburger is blue and a channel row's is pink, like the heading.
+        .rooms-kind--groups .list-item-action,
+        .rooms-kind--groups .list-item-action:hover,
+        .rooms-kind--groups .list-item-action:focus {
+            color: var(--blue, #{$blue});
+
+            converse-icon svg,
+            svg {
+                fill: var(--blue, #{$blue});
+            }
+        }
+        .rooms-kind--channels .list-item-action,
+        .rooms-kind--channels .list-item-action:hover,
+        .rooms-kind--channels .list-item-action:focus {
+            color: var(--pink, #{$pink});
+
+            converse-icon svg,
+            svg {
+                fill: var(--pink, #{$pink});
+            }
+        }
         .rooms-kind-heading {
             margin-top: 10px;
         }
@@ -450,6 +479,7 @@ $blue: #1780ad;
             height: auto;
             min-height: 44px;
             margin-bottom: 4px;
+            align-items: center;
             padding-block: 6px;
             border-radius: 10px;
         }
@@ -493,22 +523,6 @@ $blue: #1780ad;
             align-items: center;
             gap: 4px;
             min-width: 0;
-        }
-        .archived-label {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            color: var(--subdued-color, #6c757d);
-            font-size: 12px;
-            font-weight: 400;
-            line-height: 1.2;
-
-            converse-icon svg {
-                fill: currentColor;
-            }
-        }
-        .room-name-block .archived-label {
-            padding-top: 0;
         }
     }
 }

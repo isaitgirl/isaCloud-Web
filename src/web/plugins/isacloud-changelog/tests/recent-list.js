@@ -49,6 +49,8 @@ describe('The isaCloud changelog row', function () {
             const changelog_row = await u.waitUntil(() => row(list));
 
             expect(items(list).firstElementChild).toBe(changelog_row);
+            // The news row takes the 1:1 stripe, like any conversation row.
+            expect(changelog_row.classList.contains('recent-item--chat')).toBe(true);
             expect(changelog_row.querySelector('.recent-item__name').textContent).toContain('What’s new in isaCloud');
             expect(changelog_row.querySelector('.recent-item__preview').textContent).toContain(
                 _converse.env.VERSION_NAME,

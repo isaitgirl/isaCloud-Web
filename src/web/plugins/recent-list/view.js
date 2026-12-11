@@ -6,6 +6,7 @@
  * @license Mozilla Public License (MPLv2)
  */
 import { _converse, api, Model, u } from '@converse/headless';
+import { __ } from 'i18n';
 import { CHANGELOG_EVENT, changelog_state } from 'plugins/isacloud-changelog/state.js';
 import { archiveConversation, isArchived, unarchiveConversation } from 'shared/chat/archive.js';
 import { CustomElement } from 'shared/components/element.js';
@@ -237,8 +238,9 @@ export class RecentList extends CustomElement {
      */
     getItems() {
         const filter = this.model.get('filter');
+        const show_archived = filter === 'archived';
         return getConversations()
-            .filter((model) => !isArchived(model))
+            .filter((model) => (show_archived ? isArchived(model) : !isArchived(model)))
             .filter((model) => isPinned(model) || hasConversationContent(model))
             .filter((model) => matchesFilter(model, filter))
             .map((model) => ({
@@ -651,9 +653,19 @@ export class RecentList extends CustomElement {
      * @param {Event} ev
      * @param {import('@converse/headless').Model} model
      */
-    archive(ev, model) {
+    async archive(ev, model) {
         ev.preventDefault();
         ev.stopPropagation();
+        // In the archived filter the same button brings the conversation back.
+        if (isArchived(model)) {
+            const confirmed = await api.confirm(__('Confirm'), __('Unarchive this conversation?'));
+            if (!confirmed) return;
+            unarchiveConversation(model);
+            this.requestUpdate();
+            return;
+        }
+        const confirmed = await api.confirm(__('Confirm'), __('Archive this conversation?'));
+        if (!confirmed) return;
         archiveConversation(model);
         // The conversation leaves the list, so it also leaves the open area, as
         // Escape in the composer does: a 1:1 chat keeps its draft and a room is

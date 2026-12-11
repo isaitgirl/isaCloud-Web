@@ -159,12 +159,15 @@ export class RoomsList extends CustomElement {
     }
 
     /** @param {Event} ev */
-    unarchiveRoom(ev) {
+    async unarchiveRoom(ev) {
         ev.preventDefault();
         const target = /** @type {HTMLElement} */ (ev.currentTarget);
         const jid = target.getAttribute('data-room-jid');
         const room = _converse.state.chatboxes?.get(jid);
-        if (room) unarchiveConversation(room);
+        if (!room) return;
+        const confirmed = await api.confirm(__('Confirm'), __('Unarchive this conversation?'));
+        if (!confirmed) return;
+        unarchiveConversation(room);
         this.requestUpdate();
     }
 

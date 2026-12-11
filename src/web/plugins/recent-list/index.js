@@ -12,6 +12,7 @@ import { __ } from 'i18n';
 import { isAltShift, isCtrlOrCmd } from 'plugins/rootview/shortcuts.js';
 import { t } from './search/i18n.js';
 import { canPin, isConversation, isNotesToSelf, isPinned, togglePin } from './utils.js';
+import { getRoomKind } from 'shared/chat/kind.js';
 import './view.js';
 
 const { PRIVATE_CHAT_TYPE } = constants;
@@ -133,7 +134,7 @@ converse.plugins.add('converse-recent-list', {
 
         // A group (not a channel) takes the 1:1 chats' colour, as in the list.
         api.listen.on('chatRoomViewInitialized', (view) => {
-            const update = () => view.classList.toggle('chatroom--group', view.model.isGroup());
+            const update = () => view.classList.toggle('chatroom--group', getRoomKind(view.model) === 'group');
             view.listenTo(view.model.features, 'change', update);
             update();
         });

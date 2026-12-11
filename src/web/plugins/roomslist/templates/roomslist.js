@@ -10,6 +10,7 @@ import 'plugins/muc-views/modals/muc-list.js';
 import { __ } from 'i18n';
 import '../styles/roomsgroups.scss';
 import { tplRoomItem } from 'shared/roomslist/templates/room-item.js';
+import { getRoomKind } from 'shared/chat/kind.js';
 
 const { CLOSED } = constants;
 
@@ -64,7 +65,7 @@ function tplRoomDomainGroupList(el, rooms) {
 }
 
 /** @param {MUC} room */
-const isGroup = (room) => room.isGroup();
+const isGroup = (room) => getRoomKind(room) === 'group';
 
 /**
  * Groups and channels as two sections of their own, each with its heading and

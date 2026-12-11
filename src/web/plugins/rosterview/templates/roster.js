@@ -1,8 +1,6 @@
 import { html } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { _converse, api, constants } from '@converse/headless';
-import { isArchived } from 'shared/chat/archive.js';
-import tplArchivedLabel from 'shared/chat/templates/archived-label.js';
 import tplGroup from './group.js';
 import tplRosterFilter from './roster_filter.js';
 import { __ } from 'i18n';
@@ -114,7 +112,6 @@ export default (el) => {
     }
 
     const profile = _converse.state.profile;
-    const notes_to_self_archived = isArchived(_converse.state.chatboxes?.get(_converse.session.get('bare_jid')));
     const openNotesToSelf = (/** @type {Event} */ ev) => {
         ev.preventDefault();
         api.trigger('openConversation', { view: 'chat', jid: _converse.session.get('bare_jid') });
@@ -179,7 +176,6 @@ export default (el) => {
                               ></converse-avatar>
                               <span class="contact-name-block">
                                   <span class="contact-name">${__('Notes to self')}</span>
-                                  ${notes_to_self_archived ? tplArchivedLabel() : ''}
                               </span>
                           </a>
                       </div>`

@@ -3563,11 +3563,23 @@ msgstr "Você pode fixar até 3 conversas"
 msgid "No conversations yet"
 msgstr "Nenhuma conversa ainda"
 
+msgid "No archived conversations"
+msgstr "Nenhuma conversa arquivada"
+
 msgid "Archive conversation"
 msgstr "Arquivar conversa"
 
+msgid "Archive this conversation?"
+msgstr "Arquivar esta conversa?"
+
+msgid "Unarchive this conversation?"
+msgstr "Desarquivar esta conversa?"
+
+msgid "You sent these contacts a request. They haven't added you back yet."
+msgstr "Você enviou um pedido de contato; eles ainda não adicionaram você de volta."
+
 msgid "Archived"
-msgstr "Arquivado"
+msgstr "Arquivadas"
 
 msgid "Unarchive"
 msgstr "Desarquivar"
