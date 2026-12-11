@@ -1,0 +1,43 @@
+// The round unread counter, shared by the conversation list and the contacts
+// view. The size and colours are fixed here; each list decides where it sits.
+.unread-badge {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 2px solid var(--isa-card-bg, var(--background-color, #fff));
+    border-radius: 50%;
+    background: var(--pink, #ff006f);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+
+    // Grey when the unread messages are not notifications: a group or channel
+    // without a mention, or a muted conversation.
+    &--quiet {
+        background: var(--gray, #7a8792);
+    }
+
+    // The three dots of the overflowing counter sit on the baseline, so they
+    // need a small lift to look centred in the circle.
+    &__ellipsis {
+        display: inline-block;
+        transform: translateY(-2px);
+    }
+
+    // Activity without a count (a room's general activity): always grey, since
+    // a mention always carries a number.
+    &__dot {
+        flex: 0 0 auto;
+        width: 12px;
+        height: 12px;
+        border: 2px solid var(--isa-card-bg, var(--background-color, #fff));
+        border-radius: 50%;
+        background: var(--gray, #7a8792);
+    }
+}

@@ -66,10 +66,17 @@
 
             .list-item-action {
                 opacity: 0;
-                font-size: var(--font-size-tiny);
-                padding: 0.3em 0 0 0;
+                // Reserve the menu's slot even while it is invisible, so the
+                // unread badge never sits at the row's right edge.
+                flex: 0 0 auto;
+                // Match the section heading's dropdown: the same width as its
+                // button, its right edge on the row's right edge, vertically
+                // centred with the badge.
+                align-items: center;
+                font-size: var(--font-size);
+                padding: 0;
                 margin: 0 0 0 var(--inline-action-margin);
-                width: 2em;
+                width: auto;
                 height: 2em;
                 &:before {
                     font-size: var(--font-size);

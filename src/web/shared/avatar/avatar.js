@@ -13,6 +13,7 @@ class Avatar extends CustomElement {
             model: { type: Object },
             pickerdata: { type: Object },
             name: { type: String },
+            placeholder: { type: String }, // Shown instead of the initials, e.g. "#" for a channel
             width: { type: String },
             height: { type: String },
             nonce: { type: String }, // Used to trigger rerenders
@@ -26,6 +27,7 @@ class Avatar extends CustomElement {
         this.width = 36;
         this.height = 36;
         this.name = '';
+        this.placeholder = '';
     }
 
     render() {
@@ -64,7 +66,7 @@ class Avatar extends CustomElement {
             style="${until(author_style, default_bg_css + css)}"
             aria-label="${this.name}"
         >
-            ${this.getInitials(this.name)}
+            ${this.placeholder || this.getInitials(this.name)}
         </div>`;
     }
 

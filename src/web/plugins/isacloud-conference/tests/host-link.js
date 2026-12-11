@@ -127,7 +127,7 @@ describe('The conference host link note', function () {
             // The unread note is what brings the chat into the list.
             const row = await u.waitUntil(() => rowOf(currentList(_converse), bare_jid));
             expect(row.classList.contains('unread')).toBe(true);
-            expect(row.querySelector('.recent-item__unread').textContent.trim()).toBe('1');
+            expect(row.querySelector('.unread-badge').textContent.trim()).toBe('1');
 
             // Creating the conference does not open the chat, so the note stays unread.
             expect(notes_chat.get('num_unread')).toBe(1);

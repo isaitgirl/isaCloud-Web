@@ -6,8 +6,9 @@ import { html } from 'lit';
 import { api, u } from '@converse/headless';
 import { __ } from 'i18n';
 import { isArchived } from 'shared/chat/archive.js';
-import { getUnreadMsgsDisplay } from 'shared/chat/utils.js';
-import tplArchivedLabel from 'shared/chat/templates/archived-label.js';
+import { getRoomKind } from 'shared/chat/kind.js';
+import tplUnreadBadge from 'shared/chat/templates/unread-badge.js';
+import { isUnread } from 'shared/chat/unread.js';
 
 const { isUniView } = u;
 
@@ -16,22 +17,13 @@ function isCurrentlyOpen(room) {
     return isUniView() && !room.get('hidden');
 }
 
-/** @param {MUC} room */
-function tplUnreadIndicator(room) {
-    return html`<span class="list-item-badge badge badge--muc msgs-indicator">${getUnreadMsgsDisplay(room)}</span>`;
-}
-
-function tplActivityIndicator() {
-    return html`<span class="list-item-badge badge badge--muc msgs-indicator"></span>`;
-}
-
 /**
  * @param {RoomsList} el
  * @param {MUC} room
  */
 export function tplRoomItem(el, room) {
     const i18n_leave_room = __('Leave this groupchat');
-    const has_unread_msgs = room.get('num_unread_general') || room.get('has_activity');
+    const has_unread_msgs = isUnread(room);
 
     const buttons = [];
 
@@ -100,25 +92,18 @@ export function tplRoomItem(el, room) {
                 .model=${room}
                 class="avatar avatar-muc"
                 name="${room.getDisplayName()}"
+                placeholder=${getRoomKind(room) === 'channel' ? '#' : ''}
                 nonce=${room.vcard?.get('vcard_updated')}
                 height="30"
                 width="30"
             ></converse-avatar>
             <span class="room-name-block">
                 <span class="room-name-line">
-                    ${
-                        room.get('num_unread')
-                            ? tplUnreadIndicator(room)
-                            : room.get('has_activity')
-                              ? tplActivityIndicator()
-                              : ''
-                    }
                     <span class="room-name">${room.getDisplayName()}</span>
                 </span>
-                ${isArchived(room) ? tplArchivedLabel() : ''}
             </span>
         </a>
-
+        ${tplUnreadBadge(room)}
         <converse-dropdown class="btn-group dropstart list-item-action" .items=${buttons}></converse-dropdown>
     </li>`;
 }

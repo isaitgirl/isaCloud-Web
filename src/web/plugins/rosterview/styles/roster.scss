@@ -61,6 +61,7 @@
                 white-space: nowrap;
                 text-overflow: ellipsis;
                 display: flex;
+                align-items: center;
                 justify-content: space-between;
 
                 .open-chat {
@@ -94,6 +95,16 @@
                 display: block;
                 width: 100%;
                 margin: 0.75em 0 0.25em 0;
+            }
+
+            // Shown only under "Pending contacts": these are outgoing requests
+            // the other side has not accepted yet.
+            .roster-group__hint {
+                margin: 0;
+                padding: 0 1em 0.5em;
+                color: var(--subdued-color, #6c757d);
+                font-size: var(--font-size-small, 12px);
+                line-height: 1.35;
             }
 
             .group-toggle,

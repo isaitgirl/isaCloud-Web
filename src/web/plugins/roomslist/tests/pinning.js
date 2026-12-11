@@ -596,9 +596,9 @@ describe('Pinned groupchats in the list of open groupchats', function () {
                     <body>romeo: Your attention is required</body>
                 </message>`,
             );
-            await u.waitUntil(() => list.querySelectorAll('.msgs-indicator').length === 1);
+            await u.waitUntil(() => list.querySelectorAll('.unread-badge').length === 1);
             const row = list.querySelector(`.available-chatroom[data-room-jid="${muc_jid}"]`);
-            expect(row.querySelector('.msgs-indicator').textContent.trim()).toBe('1');
+            expect(row.querySelector('.unread-badge').textContent.trim()).toBe('1');
             expect(row.classList.contains('unread-msgs')).toBe(true);
             expect(getRoomJIDsUnderPinnedLabel(list)).toEqual([muc_jid]);
         }),

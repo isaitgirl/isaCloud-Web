@@ -31,7 +31,7 @@ describe('i18n', () => {
                 expect(__('Invite someone')).toBe('Convidar alguém');
                 expect(__('Invite someone to join this groupchat')).toBe('Convide alguém para entrar neste grupo');
                 expect(__('Archive conversation')).toBe('Arquivar conversa');
-                expect(__('Archived')).toBe('Arquivado');
+                expect(__('Archived')).toBe('Arquivadas');
                 expect(__('Unarchive')).toBe('Desarquivar');
             }),
         );

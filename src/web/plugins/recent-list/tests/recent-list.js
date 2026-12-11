@@ -112,6 +112,29 @@ const mucMessage = (muc_jid, nick, body) => stx`
         <body>${body}</body>
     </message>`;
 
+/**
+ * Opens a 1:1 chat, a group and a channel, each with one message. The room
+ * features are set explicitly, with `fetched`, so the type does not depend on
+ * the mocked disco#info.
+ * @param {any} _converse
+ */
+async function openThreeKinds(_converse) {
+    await mock.waitForRoster(_converse, 'current', 1);
+    const contact_jid = mock.getContactJID(0);
+    await mock.openChatBoxFor(_converse, contact_jid);
+    await _converse.handleMessageStanza(mock.createChatMessage(_converse, contact_jid, 'Oi'));
+
+    const group = await mock.openAndEnterMUC(_converse, LOUNGE, 'romeo');
+    group.features.set({ fetched: new Date().toISOString(), membersonly: true, nonanonymous: true });
+    await group.handleMessageStanza(mucMessage(LOUNGE, 'capulet', 'Bem-vindo'));
+
+    const channel = await mock.openAndEnterMUC(_converse, GARDEN, 'romeo');
+    channel.features.set({ fetched: new Date().toISOString(), membersonly: false, publicroom: true });
+    await channel.handleMessageStanza(mucMessage(GARDEN, 'capulet', 'Bem-vindo'));
+
+    return { contact_jid, group, channel };
+}
+
 describe('The conversation list', function () {
     it(
         'mixes 1:1 chats and groupchats, most recent activity first',
@@ -862,38 +885,92 @@ describe('Pinning conversations in the recent list', function () {
 
 describe('Archiving conversations in the recent list', function () {
     /**
-     * Opens a 1:1 chat, a group and a channel, each with one message.
-     * @param {any} _converse
-     */
-    async function openThreeKinds(_converse) {
-        await mock.waitForRoster(_converse, 'current', 1);
-        const contact_jid = mock.getContactJID(0);
-        await mock.openChatBoxFor(_converse, contact_jid);
-        await _converse.handleMessageStanza(mock.createChatMessage(_converse, contact_jid, 'Oi'));
-
-        const group = await mock.openAndEnterMUC(_converse, LOUNGE, 'romeo');
-        group.features.set({ membersonly: true, nonanonymous: true });
-        await group.handleMessageStanza(mucMessage(LOUNGE, 'capulet', 'Bem-vindo'));
-
-        const channel = await mock.openAndEnterMUC(_converse, GARDEN, 'romeo');
-        channel.features.set({ membersonly: false, publicroom: true });
-        await channel.handleMessageStanza(mucMessage(GARDEN, 'capulet', 'Bem-vindo'));
-
-        return { contact_jid, group, channel };
-    }
-
-    /**
      * Clicks the archive button of a row and waits for it to leave the list.
      * @param {any} _converse
      * @param {string} jid
      */
     async function archiveRow(_converse, jid) {
+        // Archiving from the row asks for confirmation.
+        if (!vi.isMockFunction(_converse.api.confirm)) {
+            vi.spyOn(_converse.api, 'confirm').mockResolvedValue(true);
+        } else {
+            _converse.api.confirm.mockResolvedValue(true);
+        }
         const button = await u.waitUntil(() =>
             rowOf(currentList(_converse), jid)?.querySelector('.recent-item__archive'),
         );
         button.click();
         await u.waitUntil(() => !rowOf(currentList(_converse), jid));
     }
+
+    it(
+        'keeps the conversation when archiving is cancelled',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            const { contact_jid } = await openThreeKinds(_converse);
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowJIDs(list).length === 3);
+            const chatbox = _converse.state.chatboxes.get(contact_jid);
+
+            vi.spyOn(_converse.api, 'confirm').mockResolvedValue(false);
+            rowOf(list, contact_jid).querySelector('.recent-item__archive').click();
+            expect(_converse.api.confirm).toHaveBeenCalledOnce();
+            await sleep(20);
+
+            // The conversation stays in the list and is not archived.
+            expect(rowOf(currentList(_converse), contact_jid)).not.toBeNull();
+            expect(chatbox.get('archived')).toBeFalsy();
+        }),
+    );
+
+    it(
+        'lists archived conversations in the archived filter and unarchives them from there',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            const { contact_jid } = await openThreeKinds(_converse);
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowJIDs(list).length === 3);
+
+            await archiveRow(_converse, contact_jid);
+            expect(rowOf(list, contact_jid)).toBeNull();
+
+            // The icon-only chip sits after "Channels" and opens the archived
+            // conversations.
+            const chips = Array.from(list.querySelectorAll('.recent-list__chip'));
+            const archived_chip = list.querySelector('.recent-list__chip--icon');
+            expect(chips.at(-1)).toBe(archived_chip);
+            expect(chips.at(-2).textContent.trim()).toBe('Channels');
+            expect(archived_chip.getAttribute('aria-label')).toBe('Archived');
+            archived_chip.click();
+
+            await u.waitUntil(() => rowOf(currentList(_converse), contact_jid));
+            expect(rowJIDs(currentList(_converse))).toEqual([contact_jid]);
+
+            // The archived row shows the box from the start: it is the way
+            // back, so it is not hidden behind a hover.
+            const archived_row = rowOf(currentList(_converse), contact_jid);
+            expect(archived_row.classList.contains('recent-item--archived')).toBe(true);
+            expect(getComputedStyle(archived_row.querySelector('.recent-item__archive')).opacity).toBe('1');
+
+            // While the filter is open, the row's button brings the
+            // conversation back instead of archiving it again, after a
+            // confirmation.
+            const button = rowOf(currentList(_converse), contact_jid).querySelector('.recent-item__archive');
+            expect(button.getAttribute('title')).toBe('Unarchive');
+
+            // Cancelling keeps it archived.
+            _converse.api.confirm.mockResolvedValue(false);
+            button.click();
+            expect(_converse.api.confirm).toHaveBeenCalledWith('Confirm', 'Unarchive this conversation?');
+            await sleep(20);
+            expect(rowOf(currentList(_converse), contact_jid)).not.toBeNull();
+            expect(_converse.state.chatboxes.get(contact_jid).get('archived')).toBe(true);
+
+            // Confirming brings it back.
+            _converse.api.confirm.mockResolvedValue(true);
+            button.click();
+            await u.waitUntil(() => !rowOf(currentList(_converse), contact_jid));
+            expect(_converse.state.chatboxes.get(contact_jid).get('archived')).toBe(false);
+        }),
+    );
 
     it(
         'shows the archive button on 1:1, group and channel rows',
@@ -907,7 +984,7 @@ describe('Archiving conversations in the recent list', function () {
                 expect(button).not.toBeNull();
                 expect(button.getAttribute('title')).toBe('Archive conversation');
                 expect(button.getAttribute('aria-label')).toBe('Archive conversation');
-                expect(button.querySelector('converse-icon.fa-box-archive')).not.toBeNull();
+                expect(button.querySelector('svg')).not.toBeNull();
             }
         }),
     );
@@ -981,7 +1058,7 @@ describe('Archiving conversations in the recent list', function () {
             model.set('num_unread', 3);
 
             const list = await getRecentList(_converse);
-            await u.waitUntil(() => rowOf(list, contact_jid)?.querySelector('.recent-item__unread'));
+            await u.waitUntil(() => rowOf(list, contact_jid)?.querySelector('.unread-badge'));
             await archiveRow(_converse, contact_jid);
 
             expect(model.get('num_unread')).toBe(0);
@@ -1188,6 +1265,104 @@ describe('Archiving conversations in the recent list', function () {
 
             expect(model.get('archived')).toBe(true);
             expect(rowOf(currentList(_converse), contact_jid)).toBeNull();
+        }),
+    );
+});
+
+describe('The conversation type stripe', function () {
+    it(
+        'marks 1:1, group and channel rows with their type',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            const { contact_jid } = await openThreeKinds(_converse);
+
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowJIDs(list).length === 3);
+
+            expect(rowOf(list, contact_jid).classList.contains('recent-item--chat')).toBe(true);
+            expect(rowOf(list, LOUNGE).classList.contains('recent-item--group')).toBe(true);
+            expect(rowOf(list, GARDEN).classList.contains('recent-item--channel')).toBe(true);
+            // The type is the stripe on the row, not a badge inside it.
+            expect(list.querySelector('.recent-item__kind')).toBeNull();
+        }),
+    );
+
+    it(
+        'shows # on the avatar of a channel only',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            const { contact_jid } = await openThreeKinds(_converse);
+
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowJIDs(list).length === 3);
+
+            const initials = (jid) => rowOf(list, jid).querySelector('.avatar-initials')?.textContent.trim();
+
+            // The avatar style is computed asynchronously, so the placeholder
+            // can arrive after the row's first render.
+            await u.waitUntil(() => initials(GARDEN) === '#');
+            expect(initials(GARDEN)).toBe('#');
+            await u.waitUntil(() => !!initials(LOUNGE));
+            expect(initials(LOUNGE)).not.toBe('#');
+            await u.waitUntil(() => !!initials(contact_jid));
+            expect(initials(contact_jid)).not.toBe('#');
+        }),
+    );
+
+    it(
+        'treats a room without disco info as a group',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            const room = await mock.openAndEnterMUC(_converse, GARDEN, 'romeo');
+            room.features.set({ fetched: new Date().toISOString(), membersonly: false, publicroom: true });
+            await room.handleMessageStanza(mucMessage(GARDEN, 'capulet', 'Bem-vindo'));
+
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowJIDs(list).includes(GARDEN));
+            expect(rowOf(list, GARDEN).classList.contains('recent-item--channel')).toBe(true);
+
+            const view = await u.waitUntil(() => _converse.chatboxviews.get(GARDEN));
+            await u.waitUntil(() => !view.classList.contains('chatroom--group'));
+
+            // Without disco#info the type is not known yet. As in the Android
+            // app, an unknown room defaults to group rather than channel.
+            room.features.set({ fetched: null });
+            await u.waitUntil(() => rowOf(currentList(_converse), GARDEN)?.classList.contains('recent-item--group'));
+            expect(rowOf(currentList(_converse), GARDEN).classList.contains('recent-item--channel')).toBe(false);
+            await u.waitUntil(() => view.classList.contains('chatroom--group'));
+        }),
+    );
+});
+
+describe('The unread badge colour', function () {
+    it(
+        'is grey for unread room activity that is not a mention',
+        mock.initConverse(converse, ['chatBoxesFetched'], SETTINGS, async function (_converse) {
+            const { contact_jid, channel } = await openThreeKinds(_converse);
+            const list = await getRecentList(_converse);
+            await u.waitUntil(() => rowJIDs(list).length === 3);
+
+            const badge = (jid) => rowOf(list, jid).querySelector('.unread-badge');
+
+            // General messages in a channel: unread, but not a notification.
+            channel.set({ num_unread_general: 3, num_unread: 0, has_activity: false });
+            await u.waitUntil(() => badge(GARDEN)?.classList.contains('unread-badge--quiet'));
+            expect(badge(GARDEN).textContent.trim()).toBe('3');
+
+            // A mention is a notification: the badge is pink again.
+            channel.set({ num_unread: 1 });
+            await u.waitUntil(() => badge(GARDEN) && !badge(GARDEN).classList.contains('unread-badge--quiet'));
+
+            // Counts of 100 or more become an ellipsis, so they fit the circle.
+            channel.set({ num_unread_general: 150, num_unread: 0 });
+            await u.waitUntil(() => badge(GARDEN)?.textContent.trim() === '...');
+
+            // A 1:1 chat that is not muted always notifies.
+            _converse.state.chatboxes.get(contact_jid).set({ num_unread: 2 });
+            await u.waitUntil(() => badge(contact_jid));
+            expect(badge(contact_jid).classList.contains('unread-badge--quiet')).toBe(false);
+
+            // Muted: grey even with a mention. Nothing sets `muted` yet; this
+            // pins the rule for when muting a conversation lands.
+            channel.set({ muted: true, num_unread: 1 });
+            await u.waitUntil(() => badge(GARDEN)?.classList.contains('unread-badge--quiet'));
         }),
     );
 });

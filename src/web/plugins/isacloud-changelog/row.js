@@ -11,6 +11,7 @@ import { api } from '@converse/headless';
 import { t } from './i18n.js';
 import { formatVersionLabel } from './batch.js';
 import { archiveChangelog, getChangelogItem, openChangelog } from './state.js';
+import tplBoxArchiveIcon from 'shared/components/templates/box-archive-icon.js';
 
 /**
  * The row only belongs to the recent conversations view, on the "All" filter.
@@ -39,7 +40,10 @@ export function tplChangelogRow(el) {
     const title = t('Click to open the isaCloud news');
     const archive_label = t('Archive news');
 
-    return html`<li class="recent-item recent-item--changelog ${item.unread ? 'unread' : ''}" data-changelog>
+    return html`<li
+        class="recent-item recent-item--changelog recent-item--chat ${item.unread ? 'unread' : ''}"
+        data-changelog
+    >
         <a
             href="#"
             class="recent-item__link"
@@ -66,26 +70,28 @@ export function tplChangelogRow(el) {
                 </span>
                 <span class="recent-item__preview">${preview}</span>
             </span>
-            <span class="recent-item__meta">
+        </a>
+        <div class="recent-item__meta">
+            <span class="recent-item__meta-top">
                 <time class="recent-item__time">${item.date}</time>
             </span>
-        </a>
-        <button
-            type="button"
-            class="recent-item__archive"
-            title="${archive_label}"
-            aria-label="${archive_label}"
-            @click=${(/** @type {Event} */ ev) => {
-                ev.preventDefault();
-                ev.stopPropagation();
-                archiveChangelog();
-                api.toast.show('isacloud-changelog-archived', {
-                    type: 'info',
-                    body: t('News archived. You can reopen it in Settings → About.'),
-                });
-            }}
-        >
-            <converse-icon class="fa fa-box-archive" size="0.9em"></converse-icon>
-        </button>
+            <button
+                type="button"
+                class="recent-item__archive"
+                title="${archive_label}"
+                aria-label="${archive_label}"
+                @click=${(/** @type {Event} */ ev) => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    archiveChangelog();
+                    api.toast.show('isacloud-changelog-archived', {
+                        type: 'info',
+                        body: t('News archived. You can reopen it in Settings → About.'),
+                    });
+                }}
+            >
+                ${tplBoxArchiveIcon(14)}
+            </button>
+        </div>
     </li>`;
 }

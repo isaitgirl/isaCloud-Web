@@ -982,7 +982,7 @@ describe('Chatboxes', function () {
                 msg = mock.createChatMessage(_converse, sender_jid, 'This message will be unread');
                 await _converse.handleMessageStanza(msg);
                 await u.waitUntil(() => chatbox.messages.length);
-                const selector = 'a.open-chat:contains("' + chatbox.get('nickname') + '") .msgs-indicator';
+                const selector = '.list-item:contains("' + chatbox.get('nickname') + '") .unread-badge';
                 indicator_el = sizzle(selector, rosterview).pop();
                 expect(indicator_el.textContent).toBe('1');
                 msg = mock.createChatMessage(_converse, sender_jid, 'This message will be unread too');
@@ -1010,7 +1010,7 @@ describe('Chatboxes', function () {
                 msg = mock.createChatMessage(_converse, sender_jid, 'This message will be unread');
                 await _converse.handleMessageStanza(msg);
                 await u.waitUntil(() => chatbox.messages.length);
-                const selector = 'a.open-chat:contains("' + chatbox.get('nickname') + '") .msgs-indicator';
+                const selector = '.list-item:contains("' + chatbox.get('nickname') + '") .unread-badge';
                 indicator_el = sizzle(selector, rosterview).pop();
                 expect(indicator_el.textContent).toBe('1');
 
@@ -1040,7 +1040,7 @@ describe('Chatboxes', function () {
                 await mock.openChatBoxFor(_converse, sender_jid);
                 const chatbox = _converse.chatboxes.get(sender_jid);
                 const view = _converse.chatboxviews.get(sender_jid);
-                const selector = 'a.open-chat:contains("' + chatbox.get('nickname') + '") .msgs-indicator';
+                const selector = '.list-item:contains("' + chatbox.get('nickname') + '") .unread-badge';
                 const select_msgs_indicator = () => sizzle(selector, rosterview).pop();
                 _converse.exports.minimize.minimize(view.model);
                 _converse.handleMessageStanza(msgFactory());
@@ -1070,7 +1070,7 @@ describe('Chatboxes', function () {
                         sender_jid,
                         'This message will be received as unread, but eventually will be read',
                     );
-                const selector = `a.open-chat:contains("${chatbox.get('nickname')}") .msgs-indicator`;
+                const selector = `.list-item:contains("${chatbox.get('nickname')}") .unread-badge`;
                 const select_msgs_indicator = () => sizzle(selector, rosterview).pop();
                 chatbox.ui.set('scrolled', true);
                 _converse.handleMessageStanza(msgFactory());
@@ -1097,7 +1097,7 @@ describe('Chatboxes', function () {
                 const view = _converse.chatboxviews.get(sender_jid);
                 const msg = 'This message will be received as unread, but eventually will be read';
                 const msgFactory = () => mock.createChatMessage(_converse, sender_jid, msg);
-                const selector = 'a.open-chat:contains("' + chatbox.get('nickname') + '") .msgs-indicator';
+                const selector = '.list-item:contains("' + chatbox.get('nickname') + '") .unread-badge';
                 const select_msgs_indicator = () => sizzle(selector, rosterview).pop();
                 chatbox.ui.set('scrolled', true);
                 _converse.handleMessageStanza(msgFactory());

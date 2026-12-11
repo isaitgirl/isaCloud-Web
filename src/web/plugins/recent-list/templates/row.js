@@ -5,33 +5,14 @@
 import { html } from 'lit';
 import { u } from '@converse/headless';
 import { __ } from 'i18n';
-import { formatActivityTime, formatUnreadCount, getPreview, getUnreadCount, isPinned, isUnread } from '../utils.js';
+import { isArchived } from 'shared/chat/archive.js';
+import tplUnreadBadge from 'shared/chat/templates/unread-badge.js';
+import tplBoxArchiveIcon from 'shared/components/templates/box-archive-icon.js';
+import { formatActivityTime, getPreview, isPinned, isUnread } from '../utils.js';
 
 /** @param {Model} model */
 function isCurrentlyOpen(model) {
     return u.isUniView() && !model.get('hidden') && !model.get('closed');
-}
-
-/**
- * @param {string} kind
- */
-function tplKindBadge(kind) {
-    if (kind === 'channel') {
-        return html`<span class="recent-item__kind recent-item__kind--channel" aria-hidden="true">#</span>`;
-    }
-    return html`<span class="recent-item__kind recent-item__kind--group" aria-hidden="true"
-        ><converse-icon class="fa fa-users" size="0.7em" color="#fff"></converse-icon
-    ></span>`;
-}
-
-/**
- * @param {Model} model
- */
-function tplUnreadBadge(model) {
-    if (!isUnread(model)) return '';
-    const count = getUnreadCount(model);
-    if (count > 0) return html`<span class="recent-item__unread">${formatUnreadCount(count)}</span>`;
-    return html`<span class="recent-item__dot" aria-hidden="true"></span>`;
 }
 
 /**
@@ -56,10 +37,11 @@ export default function tplRecentRow(el, { model, kind, activity }) {
     const is_room = kind !== 'chat';
     const is_pinned = isPinned(model);
     const is_unread = isUnread(model);
+    const is_archived = isArchived(model);
     const preview = getPreview(model);
 
     return html`<li
-        class="recent-item ${is_pinned ? 'pinned' : ''} ${isCurrentlyOpen(model) ? 'open' : ''} ${is_unread ? 'unread' : ''} ${model.get('closed') ? 'closed' : ''}"
+        class="recent-item recent-item--${kind} ${is_archived ? 'recent-item--archived' : ''} ${is_pinned ? 'pinned' : ''} ${isCurrentlyOpen(model) ? 'open' : ''} ${is_unread ? 'unread' : ''} ${model.get('closed') ? 'closed' : ''}"
         data-jid="${model.get('jid')}"
     >
         <a
@@ -73,11 +55,11 @@ export default function tplRecentRow(el, { model, kind, activity }) {
                     .model=${model}
                     class="avatar ${is_room ? 'avatar-muc' : ''}"
                     name=${model.getDisplayName()}
+                    placeholder=${kind === 'channel' ? '#' : ''}
                     nonce=${model.vcard?.get('vcard_updated')}
                     height="44"
                     width="44"
                 ></converse-avatar>
-                ${is_room ? tplKindBadge(kind) : ''} ${tplUnreadBadge(model)}
             </span>
             <span class="recent-item__body">
                 <span class="recent-item__name">${model.getDisplayName()}</span>
@@ -85,19 +67,22 @@ export default function tplRecentRow(el, { model, kind, activity }) {
                     >${preview.prefix ? html`<span class="recent-item__prefix">${`${preview.prefix}: `}</span>` : ''}${preview.text}</span
                 >
             </span>
-            <span class="recent-item__meta">
+        </a>
+        <div class="recent-item__meta">
+            <span class="recent-item__meta-top">
                 <time class="recent-item__time">${formatActivityTime(activity)}</time>
                 ${tplPinIndicator(model)}
             </span>
-        </a>
-        <button
-            type="button"
-            class="recent-item__archive"
-            title="${__('Archive conversation')}"
-            aria-label="${__('Archive conversation')}"
-            @click=${(/** @type {Event} */ ev) => el.archive(ev, model)}
-        >
-            <converse-icon class="fa fa-box-archive" size="0.9em"></converse-icon>
-        </button>
+            ${tplUnreadBadge(model)}
+            <button
+                type="button"
+                class="recent-item__archive"
+                title="${is_archived ? __('Unarchive') : __('Archive conversation')}"
+                aria-label="${is_archived ? __('Unarchive') : __('Archive conversation')}"
+                @click=${(/** @type {Event} */ ev) => el.archive(ev, model)}
+            >
+                ${tplBoxArchiveIcon(14)}
+            </button>
+        </div>
     </li>`;
 }

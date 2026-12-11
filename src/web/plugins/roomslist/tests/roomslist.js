@@ -71,7 +71,7 @@ describe('A list of open groupchats', function () {
             const view = _converse.chatboxviews.get(muc_jid);
             await u.waitUntil(() => roomspanel.querySelectorAll('.available-room').length);
             expect(roomspanel.querySelectorAll('.available-room').length).toBe(1);
-            expect(roomspanel.querySelectorAll('.msgs-indicator').length).toBe(0);
+            expect(roomspanel.querySelectorAll('.unread-badge').length).toBe(0);
 
             u.minimize(view.model);
 
@@ -88,8 +88,8 @@ describe('A list of open groupchats', function () {
             );
             await u.waitUntil(() => view.model.messages.length);
             expect(roomspanel.querySelectorAll('.available-room').length).toBe(1);
-            expect(roomspanel.querySelectorAll('.msgs-indicator').length).toBe(1);
-            expect(roomspanel.querySelector('.msgs-indicator').textContent.trim()).toBe('1');
+            expect(roomspanel.querySelectorAll('.unread-badge').length).toBe(1);
+            expect(roomspanel.querySelector('.unread-badge').textContent.trim()).toBe('1');
 
             await view.model.handleMessageStanza(
                 stx`
@@ -103,12 +103,12 @@ describe('A list of open groupchats', function () {
             );
             await u.waitUntil(() => view.model.messages.length > 1);
             expect(roomspanel.querySelectorAll('.available-room').length).toBe(1);
-            expect(roomspanel.querySelectorAll('.msgs-indicator').length).toBe(1);
-            expect(roomspanel.querySelector('.msgs-indicator').textContent.trim()).toBe('2');
+            expect(roomspanel.querySelectorAll('.unread-badge').length).toBe(1);
+            expect(roomspanel.querySelector('.unread-badge').textContent.trim()).toBe('2');
 
             u.maximize(view.model);
             expect(roomspanel.querySelectorAll('.available-room').length).toBe(1);
-            await u.waitUntil(() => roomspanel.querySelectorAll('.msgs-indicator').length === 0);
+            await u.waitUntil(() => roomspanel.querySelectorAll('.unread-badge').length === 0);
         }),
     );
 });
@@ -172,7 +172,11 @@ describe('A groupchat shown in the groupchats list', function () {
                 const muc_jid = 'coven@chat.shakespeare.lit';
                 await mock.waitForRoster(_converse, 'current', 0);
                 await mock.openControlBox(_converse);
-                await mock.openAndEnterMUC(_converse, muc_jid, 'romeo');
+                await mock.openAndEnterMUC(_converse, muc_jid, 'romeo', [
+                    'http://jabber.org/protocol/muc',
+                    'muc_membersonly',
+                    'muc_nonanonymous',
+                ]);
 
                 const rooms_list = document.querySelector('converse-rooms-list');
                 await u.waitUntil(() => rooms_list.querySelectorAll('.open-room').length, 500);
@@ -268,6 +272,9 @@ describe('A groupchat shown in the groupchats list', function () {
                             <identity category="conference"
                                       name="New room name"
                                       type="text"/>
+                            <feature var="http://jabber.org/protocol/muc"/>
+                            <feature var="muc_membersonly"/>
+                            <feature var="muc_nonanonymous"/>
                         </query>
                     </iq>`;
                 _converse.api.connection.get()._dataRecv(mock.createRequest(_converse, features_stanza));
@@ -395,8 +402,10 @@ describe('A groupchat shown in the groupchats list', function () {
                         </message>`,
                 );
 
-                let indicator_el = await u.waitUntil(() => lview.querySelector('.msgs-indicator'));
-                expect(indicator_el.textContent).toBe('1');
+                let indicator_el = await u.waitUntil(() => lview.querySelector('.unread-badge'));
+                // The badge shows all unread messages, like the recent list:
+                // the general one plus the mention.
+                expect(indicator_el.textContent).toBe('2');
 
                 spyOn(view.model, 'handleUnreadMessage').and.callThrough();
                 await view.model.handleMessageStanza(
@@ -410,11 +419,11 @@ describe('A groupchat shown in the groupchats list', function () {
                         </message>`,
                 );
                 await u.waitUntil(() => view.model.handleUnreadMessage.calls.count());
-                await u.waitUntil(() => lview.querySelector('.msgs-indicator').textContent === '2', 1000);
+                await u.waitUntil(() => lview.querySelector('.unread-badge').textContent === '3', 1000);
 
                 // When the chat gets maximized again, the unread indicators are removed
                 u.maximize(view.model);
-                indicator_el = lview.querySelector('.msgs-indicator');
+                indicator_el = lview.querySelector('.unread-badge');
                 expect(indicator_el === null);
                 room_el = lview.querySelector('.available-chatroom');
                 await u.waitUntil(() => Array.from(room_el.classList).includes('unread-msgs') === false);

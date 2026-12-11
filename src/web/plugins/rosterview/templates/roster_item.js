@@ -2,8 +2,8 @@ import { __ } from 'i18n';
 import { _converse, api } from '@converse/headless';
 import { html } from 'lit';
 import { isArchived } from 'shared/chat/archive.js';
-import { getUnreadMsgsDisplay } from 'shared/chat/utils.js';
-import tplArchivedLabel from 'shared/chat/templates/archived-label.js';
+import tplUnreadBadge from 'shared/chat/templates/unread-badge.js';
+import { isUnread } from 'shared/chat/unread.js';
 import { STATUSES } from '../constants.js';
 
 /**
@@ -102,7 +102,7 @@ export default (el) => {
 
     const is_self = bare_jid === el.model.get('jid');
     const desc_status = STATUSES[show];
-    const num_unread = getUnreadMsgsDisplay(el.model);
+    const unread = isUnread(el.model);
     const display_name = el.model.getDisplayName({ context: 'roster' });
     const jid = el.model.get('jid');
     const i18n_chat = is_self
@@ -110,7 +110,6 @@ export default (el) => {
         : __('Click to chat with %1$s (XMPP address: %2$s)', display_name, jid);
 
     const unarchive = tplUnarchiveButton(el);
-    const archived = isArchived(_converse.state.chatboxes?.get(jid));
     const btns = [
         tplDetailsButton(el),
         ...(el.can_follow && !is_self ? [tplFollowButton(el)] : []),
@@ -119,7 +118,7 @@ export default (el) => {
     ];
 
     return html`<a
-            class="list-item-link cbox-list-item open-chat ${num_unread ? 'unread-msgs' : ''}"
+            class="list-item-link cbox-list-item open-chat ${unread ? 'unread-msgs' : ''}"
             title="${i18n_chat}"
             href="#"
             data-jid=${jid}
@@ -146,14 +145,11 @@ export default (el) => {
                         : ''
                 }
             </span>
-            ${num_unread ? html`<span class="msgs-indicator badge">${num_unread}</span>` : ''}
             <span class="contact-name-block">
-                <span class="contact-name contact-name--${show} ${num_unread ? 'unread-msgs' : ''}"
-                    >${display_name}</span
-                >
-                ${archived ? tplArchivedLabel() : ''}
+                <span class="contact-name contact-name--${show} ${unread ? 'unread-msgs' : ''}">${display_name}</span>
             </span>
         </a>
+        ${tplUnreadBadge(el.model)}
         <span class="contact-actions">
             <converse-dropdown class="btn-group dropstart list-item-action" .items=${btns}></converse-dropdown>
         </span>`;

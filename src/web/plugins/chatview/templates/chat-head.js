@@ -2,6 +2,7 @@ import { html } from 'lit';
 import { until } from 'lit/directives/until.js';
 import { _converse, constants, u } from '@converse/headless';
 import { __ } from 'i18n';
+import { getRoomKind } from 'shared/chat/kind.js';
 import { getStandaloneButtons, getDropdownButtons } from 'shared/chat/utils.js';
 
 const { HEADLINES_TYPE } = constants;
@@ -28,11 +29,13 @@ export default (el) => {
 
     const i18n_profile = __("The User's Profile Image");
     const display_name = el.model.getDisplayName();
+    const placeholder = getRoomKind(el.model) === 'channel' ? '#' : '';
     const avatar = html`<span title="${i18n_profile}">
         <converse-avatar
             .model=${el.model.contact || el.model}
             class="avatar chat-msg__avatar"
             name="${display_name}"
+            placeholder=${placeholder}
             nonce=${el.model.contact?.vcard?.get('vcard_updated')}
             height="40"
             width="40"

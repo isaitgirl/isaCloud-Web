@@ -113,10 +113,12 @@ export default class RosterContactView extends ObservableElement {
      * talked to has none.
      * @param {MouseEvent} ev
      */
-    unarchiveChat(ev) {
+    async unarchiveChat(ev) {
         ev?.preventDefault?.();
         const chatbox = _converse.state.chatboxes?.get(this.model.get('jid'));
         if (!chatbox) return;
+        const confirmed = await api.confirm(__('Confirm'), __('Unarchive this conversation?'));
+        if (!confirmed) return;
         unarchiveConversation(chatbox);
         this.requestUpdate();
     }

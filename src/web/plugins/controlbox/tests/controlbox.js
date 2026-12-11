@@ -48,7 +48,7 @@ describe('The Controlbox', function () {
                 const el = document.querySelector('converse-app-chat');
                 expect(el.querySelector('.restore-chat .message-count') === null).toBeTruthy();
                 const rosterview = document.querySelector('converse-roster');
-                expect(rosterview.querySelector('.msgs-indicator') === null).toBeTruthy();
+                expect(rosterview.querySelector('.unread-badge') === null).toBeTruthy();
 
                 let msg = stx`
                     <message from="${sender_jid}"
@@ -60,10 +60,10 @@ describe('The Controlbox', function () {
                         <active xmlns="http://jabber.org/protocol/chatstates"/>
                     </message>`;
                 _converse.handleMessageStanza(msg);
-                await u.waitUntil(() => rosterview.querySelectorAll('.msgs-indicator').length);
+                await u.waitUntil(() => rosterview.querySelectorAll('.unread-badge').length);
                 spyOn(chatview.model, 'handleUnreadMessage').and.callThrough();
                 await u.waitUntil(() => el.querySelector('.restore-chat .message-count')?.textContent === '1');
-                expect(rosterview.querySelector('.msgs-indicator').textContent).toBe('1');
+                expect(rosterview.querySelector('.unread-badge').textContent).toBe('1');
 
                 msg = stx`
                     <message from="${sender_jid}"
@@ -77,10 +77,10 @@ describe('The Controlbox', function () {
                 _converse.handleMessageStanza(msg);
                 await u.waitUntil(() => chatview.model.handleUnreadMessage.calls.count());
                 await u.waitUntil(() => el.querySelector('.restore-chat .message-count')?.textContent === '2');
-                expect(rosterview.querySelector('.msgs-indicator').textContent).toBe('2');
+                expect(rosterview.querySelector('.unread-badge').textContent).toBe('2');
                 maximize(chatview.model);
                 await u.waitUntil(() => el.querySelector('.restore-chat .message-count') === null);
-                await u.waitUntil(() => rosterview.querySelector('.msgs-indicator') === null);
+                await u.waitUntil(() => rosterview.querySelector('.unread-badge') === null);
             }),
         );
     });

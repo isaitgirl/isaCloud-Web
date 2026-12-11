@@ -20,6 +20,15 @@
             margin: 0;
         }
 
+        // Centre the icon in the button: the glyph must sit on the row's
+        // centre line, like the unread badge, not on the text baseline.
+        .dropdown-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+
         .dropdown-toggle--no-caret {
             &:before,
             &:after {
