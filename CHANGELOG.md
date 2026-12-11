@@ -7,6 +7,27 @@ A versão segue o formato `v15-<build>`. O build começa em **0** no primeiro
 commit do fork (`3ecd1c1bc`) e aumenta de **1 em 1 a cada publicação**. A
 release atual fica registrada em [RELEASE-ISACLOUD.md](RELEASE-ISACLOUD.md).
 
+## v15-62 — 2026-12-11 (`c786b4d46`)
+
+- `feat(isacloud)`: lista de conversas com faixa de tipo, não lidas à direita e filtro de
+  arquivadas. O selo de tipo virou uma faixa de 5px na linha — rosa no canal, azul no grupo e
+  cinza no 1:1 — e o contador de não lidas foi para a coluna da direita, junto do botão de
+  arquivar; o badge de sala fica cinza quando há só mensagem sem menção. Linha arquivada mostra
+  sempre a ação de arquivar, e o chip “Arquivadas” lista essas conversas, com confirmação antes
+  de desarquivar. Canais usam `#` no avatar; o badge redondo de não lidas é compartilhado com as
+  linhas de contato, cujo menu segue a cor da seção; os contatos pendentes ganham uma explicação
+  sob o título; e a gutter do scrollbar fica reservada para a coluna da direita não pular entre
+  os filtros.
+- `fix(omemo)`: `WhisperMessage` legado rotulado como prekey volta a ser descriptografado. O app
+  iOS mantém `prekey="true"` depois de a sessão estar estabelecida, mas os bytes são de uma
+  `WhisperMessage` (versão 3 seguida de `0x0a`, o campo `ratchetKey`); o parser reconhece esse
+  formato e ignora o rótulo, em vez de tratá-lo como `PreKeyWhisperMessage` e falhar. O corpo
+  continua autenticado e protegido pelo mesmo MAC.
+- `test`: spec novo de OMEMO legado (10, em `omemo-views`) e specs de `recent-list`,
+  `roomslist` e `rosterview` para a faixa, a coluna de não lidas e o chip de arquivadas.
+  Suíte reduzida **856/856** (o avatar de canal, flaky, estourou o tempo e passou ao
+  reexecutar), headless **115/115**, `types:check`, lint e format.
+
 ## v15-61 — 2026-12-10 (`6dbac1964`)
 
 - `feat(isacloud)`: não-lidas a partir do MAM. Cada conversa guarda um watermark de leitura

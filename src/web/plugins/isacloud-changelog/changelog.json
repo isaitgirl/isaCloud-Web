@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "v15-62",
+      "date": "11/12/2026",
+      "items": [
+        {
+          "title": "🎨 Lista de conversas com a cara nova",
+          "text": "cada conversa ganhou uma faixa colorida do lado esquerdo (rosa para canal, azul para grupo e cinza para conversa individual) no lugar do selinho, e o número de mensagens novas foi para a direita, junto do botão de arquivar. Canais aparecem com “#”, as conversas arquivadas têm um chip próprio e desarquivar pede confirmação."
+        },
+        {
+          "title": "🔐 Conversas antigas voltam a abrir",
+          "text": "mensagens criptografadas no formato antigo, que chegavam marcadas como “prekey” mesmo depois de a conversa já estar iniciada, voltam a ser descriptografadas em vez de aparecer como ilegíveis."
+        }
+      ]
+    },
+    {
       "version": "v15-61",
       "date": "10/12/2026",
       "items": [
