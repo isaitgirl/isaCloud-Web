@@ -1436,4 +1436,152 @@ describe('The OMEMO module', function () {
             expect(devicelist.devices.get('555').get('trusted')).toBe(1);
         }),
     );
+
+    describe('a legacy OMEMO key labelled prekey="true"', function () {
+        /**
+         * Wraps libomemo's SessionCipher so the test can see which decrypt method ran.
+         * Both methods return the real key_and_tag, so the message decrypts.
+         * @param {string[]} calls
+         * @param {ArrayBuffer} key_and_tag
+         * @param {() => Promise<void>} fn
+         */
+        async function withRecordedDecrypts(calls, key_and_tag, fn) {
+            const original = window.libomemo.SessionCipher;
+            window.libomemo.SessionCipher = function (...args) {
+                const cipher = new original(...args);
+                cipher.decryptWhisperMessage = async () => {
+                    calls.push('decryptWhisperMessage');
+                    return { plaintext: key_and_tag, ratchet: { ...window.libomemo.mock_ratchet } };
+                };
+                cipher.decryptPreKeyWhisperMessage = async () => {
+                    calls.push('decryptPreKeyWhisperMessage');
+                    return { plaintext: key_and_tag, ratchet: { ...window.libomemo.mock_ratchet } };
+                };
+                return cipher;
+            };
+            try {
+                await fn();
+            } finally {
+                window.libomemo.SessionCipher = original;
+            }
+        }
+
+        /**
+         * @param {Object} _converse
+         * @param {string} contact_jid
+         * @param {ArrayBuffer} key_bytes - the bytes that go in the <key> element
+         * @param {Object} obj - result of u.omemo.encryptMessage()
+         * @param {string} [prekey_attr] - value of the prekey attribute, or omit it
+         */
+        function buildLegacyStanza(_converse, contact_jid, key_bytes, obj, prekey_attr) {
+            const rid = _converse.state.omemo_store.get('device_id');
+            const key_b64 = u.arrayBufferToBase64(key_bytes);
+            const id = _converse.api.connection.get().getUniqueId();
+            const to = _converse.api.connection.get().jid;
+            if (prekey_attr === undefined) {
+                return stx`
+                    <message from="${contact_jid}" to="${to}" type="chat" id="${id}" xmlns="jabber:client">
+                        <body>This is a fallback message</body>
+                        <encrypted xmlns="${Strophe.NS.OMEMO}">
+                            <header sid="555">
+                                <key rid="${rid}">${key_b64}</key>
+                                <iv>${obj.iv}</iv>
+                            </header>
+                            <payload>${obj.payload}</payload>
+                        </encrypted>
+                    </message>`;
+            }
+            return stx`
+                <message from="${contact_jid}" to="${to}" type="chat" id="${id}" xmlns="jabber:client">
+                    <body>This is a fallback message</body>
+                    <encrypted xmlns="${Strophe.NS.OMEMO}">
+                        <header sid="555">
+                            <key rid="${rid}" prekey="${prekey_attr}">${key_b64}</key>
+                            <iv>${obj.iv}</iv>
+                        </header>
+                        <payload>${obj.payload}</payload>
+                    </encrypted>
+                </message>`;
+        }
+
+        it(
+            'is decrypted as a WhisperMessage when the key bytes say so',
+            mock.initConverse(converse, ['chatBoxesFetched'], {}, async function (_converse) {
+                await mock.waitForRoster(_converse, 'current', 1);
+                const contact_jid = mock.cur_names[0].replace(/ /g, '.').toLowerCase() + '@montague.lit';
+                await mock.initializedOMEMO(_converse);
+                await mock.openChatBoxFor(_converse, contact_jid);
+                await u.waitUntil(() => mock.deviceListFetched(_converse, contact_jid, ['555']));
+                await u.waitUntil(() => _converse.state.omemo_store);
+
+                const view = _converse.chatboxviews.get(contact_jid);
+                view.model.set('omemo_active', true);
+
+                const msg_txt = 'Message from an iOS device after the session was established';
+                const obj = await u.omemo.encryptMessage(msg_txt);
+                // 0x33 0x0a: version 3, then ratchetKey (a WhisperMessage, not a PreKeyWhisperMessage)
+                const key_bytes = new Uint8Array([0x33, 0x0a, 0x21, 0x05, 0x01, 0x02, 0x03]).buffer;
+                const calls = [];
+                await withRecordedDecrypts(calls, obj.key_and_tag, async () => {
+                    const stanza = buildLegacyStanza(_converse, contact_jid, key_bytes, obj, 'true');
+                    _converse.api.connection.get()._dataRecv(mock.createRequest(_converse, stanza));
+                    await u.waitUntil(() => view.querySelector('.chat-msg__text')?.textContent.trim() === msg_txt);
+                });
+
+                expect(calls).toEqual(['decryptWhisperMessage']);
+                expect(view.model.messages.length).toBe(1);
+            }),
+        );
+
+        it(
+            'is decrypted as a PreKeyWhisperMessage when the key bytes say so',
+            mock.initConverse(converse, ['chatBoxesFetched'], {}, async function (_converse) {
+                await mock.waitForRoster(_converse, 'current', 1);
+                const contact_jid = mock.cur_names[0].replace(/ /g, '.').toLowerCase() + '@montague.lit';
+                await mock.initializedOMEMO(_converse);
+                await mock.openChatBoxFor(_converse, contact_jid);
+                await u.waitUntil(() => mock.deviceListFetched(_converse, contact_jid, ['555']));
+                await u.waitUntil(() => _converse.state.omemo_store);
+
+                const obj = await u.omemo.encryptMessage('Message that opens a new session');
+                // 0x33 0x08: version 3, then preKeyId (a PreKeyWhisperMessage)
+                const key_bytes = new Uint8Array([0x33, 0x08, 0x5b, 0x12, 0x01, 0x02]).buffer;
+                const calls = [];
+                await withRecordedDecrypts(calls, obj.key_and_tag, async () => {
+                    const stanza = buildLegacyStanza(_converse, contact_jid, key_bytes, obj, 'true');
+                    _converse.api.connection.get()._dataRecv(mock.createRequest(_converse, stanza));
+                    await u.waitUntil(() => calls.length > 0);
+                });
+
+                expect(calls).toEqual(['decryptPreKeyWhisperMessage']);
+            }),
+        );
+
+        it(
+            'is decrypted as a WhisperMessage when the prekey attribute is absent',
+            mock.initConverse(converse, ['chatBoxesFetched'], {}, async function (_converse) {
+                await mock.waitForRoster(_converse, 'current', 1);
+                const contact_jid = mock.cur_names[0].replace(/ /g, '.').toLowerCase() + '@montague.lit';
+                await mock.initializedOMEMO(_converse);
+                await mock.openChatBoxFor(_converse, contact_jid);
+                await u.waitUntil(() => mock.deviceListFetched(_converse, contact_jid, ['555']));
+                await u.waitUntil(() => _converse.state.omemo_store);
+
+                const view = _converse.chatboxviews.get(contact_jid);
+                view.model.set('omemo_active', true);
+
+                const msg_txt = 'Message without the prekey label';
+                const obj = await u.omemo.encryptMessage(msg_txt);
+                const key_bytes = new Uint8Array([0x33, 0x0a, 0x21, 0x05, 0x01, 0x02, 0x03]).buffer;
+                const calls = [];
+                await withRecordedDecrypts(calls, obj.key_and_tag, async () => {
+                    const stanza = buildLegacyStanza(_converse, contact_jid, key_bytes, obj);
+                    _converse.api.connection.get()._dataRecv(mock.createRequest(_converse, stanza));
+                    await u.waitUntil(() => view.querySelector('.chat-msg__text')?.textContent.trim() === msg_txt);
+                });
+
+                expect(calls).toEqual(['decryptWhisperMessage']);
+            }),
+        );
+    });
 });
