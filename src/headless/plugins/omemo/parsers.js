@@ -265,6 +265,18 @@ async function decryptPrekeyWhisperMessage(attrs) {
 }
 
 /**
+ * Whether a legacy OMEMO key is a WhisperMessage rather than a PreKeyWhisperMessage.
+ * Version 3 byte, then the protobuf's first field `ratchetKey` (0x0a). A
+ * PreKeyWhisperMessage starts with a varint field instead.
+ * @param {ArrayBuffer} key_bytes
+ * @returns {boolean}
+ */
+function isLegacyWhisperMessageKey(key_bytes) {
+    const bytes = new Uint8Array(key_bytes);
+    return bytes.length >= 2 && bytes[0] === 0x33 && bytes[1] === 0x0a;
+}
+
+/**
  * Decrypt a legacy OMEMO (eu.siacs.conversations.axolotl) message.
  * @param {Element} stanza
  * @param {MUCMessageAttributes|MessageAttributes} attrs
@@ -288,6 +300,12 @@ async function decryptLegacyOMEMOMessage(stanza, attrs) {
         return Object.assign(attrs, getNoKeyErrorAttrs());
     }
     // https://xmpp.org/extensions/xep-0384.html#usecases-receiving
+    // isaCloud: the iOS app keeps prekey="true" after the session is established,
+    // but the key bytes are a WhisperMessage (33 0a ...), not a PreKeyWhisperMessage.
+    if (attrs.encrypted.prekey === true && isLegacyWhisperMessageKey(u.base64ToArrayBuffer(attrs.encrypted.key))) {
+        log.debug(`Ignoring prekey label on legacy OMEMO message from device ${attrs.encrypted.device_id}`);
+        attrs.encrypted.prekey = false;
+    }
     if (attrs.encrypted.prekey === true) {
         return decryptPrekeyWhisperMessage(attrs);
     } else {
